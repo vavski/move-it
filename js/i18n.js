@@ -6,6 +6,7 @@ export const JAZYKY = { en: 'English', cs: 'Čeština', de: 'Deutsch', es: 'Espa
 
 const SLOVNIK = {
   en: {
+    'hud.steps': 'STEPS', 'diff.title': 'CHOOSE DIFFICULTY', 'diff.body': 'The further you go, the harder it gets.', 'diff.lehky': 'Easy', 'diff.stredni': 'Medium', 'diff.tezky': 'Hard', 'res.runSteps': '👣 {k} steps · {c} coins',
     'rec.on': '📹 Record video: ON', 'rec.off': '📹 Record video: OFF', 'rec.tip': 'Records a vertical video of you and the game. It stays on this device.', 'rec.save': '📹 Save video', 'calm.on': '🪶 Calm flight: ON', 'calm.off': '🪶 Calm flight: OFF', 'res.newBest': 'NEW BEST TIME!', 'res.who': 'Who flew?',
     'meta.title': 'Move It – play with your whole body',
     'meta.desc': 'A motion game for kids: play with your whole body in front of your laptop camera. Dodge, jump, fly.',
@@ -48,13 +49,14 @@ const SLOVNIK = {
     'pose.calib': 'STAND STILL…', 'pose.jump': 'JUMP!', 'pose.duck': 'DUCK',
     'pose.left': 'LEFT', 'pose.mid': 'MIDDLE', 'pose.right': 'RIGHT', 'pose.hand': ' · HAND',
     'pose.fly': 'FLYING', 'pose.flap': 'FLAP!', 'pose.dive': 'DIVE', 'pose.glide': 'GLIDING', 'pose.turbo': 'TURBO!',
-    'mode.koste': 'BROOM', 'mode.koste.desc': 'race on a broom and cast spells', 'hud.place': 'PLACE', 'res.broom': '{p}. place of {n} · {k} rings · {b} balloons',
-    'hint.koste.cam': 'hold an invisible broom with both hands · move it left or right = turn · lift it a little = climb · push it down = sink · one hand up like a wand = SPELL',
-    'hint.koste.keys': '← → turn · ↑ climb · ↓ sink · space = spell',
+    'mode.koste': 'BROOM', 'mode.koste.desc': 'race on a broom', 'hud.place': 'PLACE', 'res.broom': '{p}. place of {n} · {k} rings · {b} balloons',
+    'hint.koste.cam': 'hold an invisible broom with both hands · move it left or right = turn · lift it a little = climb · push it down = sink · wave one hand up high = TURBO',
+    'hint.koste.keys': '← → turn · ↑ climb · ↓ sink · space = turbo',
     'pose.broom': 'ON THE BROOM', 'pose.up': 'UP', 'pose.down': 'DOWN', 'pose.spell': 'SPELL!',
     'hud.points': 'POINTS', 'hud.goal': 'GOAL {n} m', 'hud.rings': 'RINGS', 'hud.need': 'YOU NEED {n}',
   },
   cs: {
+    'hud.steps': 'KROKŮ', 'diff.title': 'VYBER OBTÍŽNOST', 'diff.body': 'Čím dál se dostaneš, tím je to těžší.', 'diff.lehky': 'Lehká', 'diff.stredni': 'Střední', 'diff.tezky': 'Těžká', 'res.runSteps': '👣 {k} kroků · {c} mincí',
     'rec.on': '📹 Nahrávat video: ZAP', 'rec.off': '📹 Nahrávat video: VYP', 'rec.tip': 'Nahraje svislé video tebe a hry. Zůstane jen v tomhle zařízení.', 'rec.save': '📹 Uložit video', 'calm.on': '🪶 Klidný let: ZAP', 'calm.off': '🪶 Klidný let: VYP', 'res.newBest': 'NOVÝ NEJLEPŠÍ ČAS!', 'res.who': 'Kdo letěl?',
     'meta.title': 'Move It – hraje se celým tělem',
     'meta.desc': 'Pohybová hra pro děti: hraje se celým tělem před kamerou notebooku. Uhýbej, skákej, leť.',
@@ -97,9 +99,9 @@ const SLOVNIK = {
     'pose.calib': 'STŮJ ROVNĚ…', 'pose.jump': 'SKOK!', 'pose.duck': 'DŘEP',
     'pose.left': 'VLEVO', 'pose.mid': 'STŘED', 'pose.right': 'VPRAVO', 'pose.hand': ' · RUKA',
     'pose.fly': 'LETÍŠ', 'pose.flap': 'MÁVNUTÍ!', 'pose.dive': 'STŘEMHLAV', 'pose.glide': 'PLACHTÍŠ', 'pose.turbo': 'TURBO!',
-    'mode.koste': 'KOŠTĚ', 'mode.koste.desc': 'závoď na koštěti a kouzli', 'hud.place': 'MÍSTO', 'res.broom': '{p}. místo z {n} · {k} kruhů · {b} balónků',
-    'hint.koste.cam': 'drž neviditelné koště oběma rukama · posuň ho doleva nebo doprava = zatáčka · kousek nahoru = stoupáš · kousek dolů = klesáš · jednu ruku nahoru jako hůlku = KOUZLO',
-    'hint.koste.keys': '← → zatáčka · ↑ stoupání · ↓ klesání · mezerník = kouzlo',
+    'mode.koste': 'KOŠTĚ', 'mode.koste.desc': 'závoď na koštěti', 'hud.place': 'MÍSTO', 'res.broom': '{p}. místo z {n} · {k} kruhů · {b} balónků',
+    'hint.koste.cam': 'drž neviditelné koště oběma rukama · posuň ho doleva nebo doprava = zatáčka · kousek nahoru = stoupáš · kousek dolů = klesáš · zamávej jednou rukou nahoře = TURBO',
+    'hint.koste.keys': '← → zatáčka · ↑ stoupání · ↓ klesání · mezerník = turbo',
     'pose.broom': 'NA KOŠTĚTI', 'pose.up': 'NAHORU', 'pose.down': 'DOLŮ', 'pose.spell': 'KOUZLO!',
     'hud.points': 'BODŮ', 'hud.goal': 'CÍL {n} m', 'hud.rings': 'KRUHŮ', 'hud.need': 'POTŘEBUJEŠ {n}',
   },

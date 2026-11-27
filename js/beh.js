@@ -34,6 +34,15 @@ export const LEVELY = [
   { ...ZB, jmeno: 'Finále', svet: 3, cil: 1000, rychlost: [14, 19], typy: [...T_VSE, 'jezdi', 'jezdi'], dvojita: 0.4, hustota: 0.8, tma: 85 },
 ];
 export const NEKONECNY = { ...ZB, typy: T_VSE, jmeno: 'Nekonečný běh', svet: 0, cil: Infinity, rychlost: [10, 18], nekonecny: true };
+// Obtížnost nekonečného běhu (27. 11.): čím dál běžíš, tím je rychlejší, překážky hustší a častěji dvě řady za sebou.
+// start/max = rychlost na začátku a nejvyšší, rampa = o kolik se zrychlí za metr, hustota → hustotaMin (menší = řady blíž),
+// dvojMax = nejvyšší šance na dvojitou řadu (roste s ujetými metry), typy = jaké řady se losují.
+export const OBTIZNOSTI = {
+  lehky: { start: 8, max: 14, rampa: 0.004, hustota: 1.3, hustotaMin: 1.05, dvojMax: 0, typy: ['mince', 'mince', 'blok1', 'blok1', 'nizky1', 'vysoky1', 'nizkyVse', 'vysokyVse'] },
+  stredni: { start: 10, max: 18, rampa: 0.007, hustota: 1.1, hustotaMin: 0.85, dvojMax: 0.3, typy: T_VSE },
+  tezky: { start: 12, max: 22, rampa: 0.01, hustota: 0.95, hustotaMin: 0.7, dvojMax: 0.5, typy: [...T_VSE, 'jezdi', 'jezdi', 'mix'] },
+};
+export const KROKU_NA_METR = 1.4;   // děti při běhu udělají zhruba 1,4 kroku na metr
 const DRAHY = [-2.3, 0, 2.3];
 
 export function vytvorBeh(ctx) {
@@ -201,6 +210,7 @@ export function vytvorBeh(ctx) {
   const hrac = { draha: 1, x: 0, y: 0, vy: 0, drep: false, drepKlavesa: 0, nesmrtelny: 0, srdce: 3, faze: 0 };
   let level = LEVELY[0], postava = null, rezim = 'klavesy';
   let rychlost = 0, vzdalenost = 0, mince = 0, casHry = 0, dalsiRada = 0, otres = 0, branaPostavena = false, konecHlasen = false;
+  let obt = OBTIZNOSTI.stredni;
   const objekty = [], dekorace = [];
   let dalsiDekorace = 0;
 
@@ -276,7 +286,8 @@ export function vytvorBeh(ctx) {
       m = bednaSveta();
       if (!m) { m = new THREE.Mesh(G.bedna, bednaMat[svet.bedna] ??= new THREE.MeshToonMaterial({ map: bednaTex, color: svet.bedna })); m.position.y = 0.97; }
     } else if (typ === 'mince') { m = novaMince(); m.position.y = 0.85; m.scale.setScalar(1.35); m.add(zare(1.4)); }
-    else if (typ === 'hvezda') { m = new THREE.Mesh(hvezdaGeo, svit('#ff5ad8', 0.4)); m.position.y = 2.75; m.scale.setScalar(1.25); m.add(zare(2.6, 'hvezda')); }
+    else if (typ === 'hvezda') { m = new THREE.Mesh(hvezdaGeo, svit('#ff5ad8', 0.4)); m.position.y = navic?.zem ? 0.85 : 2.75;   // hvězda buď nad překážkou (přeskočit), nebo dole na cestě (proběhnout), nikdy volně ve vzduchu (27. 11.)
+      m.scale.setScalar(navic?.zem ? 0.85 : 1.25); m.add(zare(navic?.zem ? 1.8 : 2.6, 'hvezda')); }
     else if (typ === 'brana') {
       m = new THREE.Group();
       for (const sx of [-1, 1]) { const s = new THREE.Mesh(G.branaSloup, toon('#ffffff')); s.position.set(sx * 4.2, 2.5, 0); m.add(s); }
@@ -299,7 +310,7 @@ export function vytvorBeh(ctx) {
     const vyzva = Math.random() < 0.75 ? kde : nahodna, vedle = [0, 1, 2].filter(d => d !== vyzva);
     const radaMinci = (d, n = 5) => { for (let i = 0; i < n; i++) pridej('mince', d, z - i * 2.2); };
     switch (typ) {
-      case 'mince': radaMinci(volna, 6); if (Math.random() < 0.5) pridej('hvezda', vyber(ostatni), z - 6); break;
+      case 'mince': radaMinci(volna, 6); if (Math.random() < 0.5) pridej('hvezda', vyber(ostatni), z - 6, { zem: true }); break;
       case 'blok1': pridej('bedna', ostatni[0], z); radaMinci(volna); break;
       case 'blok2': ostatni.forEach(d => pridej('bedna', d, z)); radaMinci(volna, 4); break;
       case 'nizkyVse': [0, 1, 2].forEach(d => pridej('nizky', d, z)); pridej('hvezda', 1, z); break;
@@ -454,8 +465,22 @@ export function vytvorBeh(ctx) {
   // Dřív stejná rychlost odrazu + poloviční gravitace = dvojnásobná výška, vypadalo to jako dvojskok.
   function skok() { if (hrac.y <= 0.001) { const g = level.gravitace || 31; hrac.vy = Math.sqrt(2 * g * (g < 25 ? 2.2 : 1.8)); SFX.skok(); pocty.skok++; jiskry.vystrel(new THREE.Vector3(hrac.x, 0.1, 0), '#ffffff', 6, 2, 0.4); } }
 
+  // Světlý kruh a stín pod hráčem (27. 11.): postavy s pletí podobnou barvě cesty s ní splývaly.
+  // Kruh je vidět na každé cestě, při skoku se zmenší a zprůhlední, takže je poznat i výška skoku.
+  const podHracem = new THREE.Group();
+  const kruhPod = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.86, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#fff6c8', transparent: true, opacity: 0.85, depthWrite: false }));
+  const stinPod = new THREE.Mesh(new THREE.CircleGeometry(0.62, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#1b1430', transparent: true, opacity: 0.35, depthWrite: false }));
+  kruhPod.position.y = 0.04; stinPod.position.y = 0.035; kruhPod.renderOrder = stinPod.renderOrder = 2;
+  podHracem.add(stinPod, kruhPod); scene.add(podHracem);
+  function obnovPodHracem(stav, cas) {
+    podHracem.visible = stav !== 'nahled';
+    const k = Math.max(0.45, 1 - hrac.y * 0.25);
+    podHracem.position.set(hrac.x, 0, 0); podHracem.scale.setScalar(k);
+    kruhPod.material.opacity = (0.65 + Math.sin(cas * 6) * 0.15) * k;
+  }
   function animuj(dt, stav) {
     const g = postava.g;
+    obnovPodHracem(stav, casHry);
     if (postava.kenney) {   // postava od Kenney.nl: hotové animace místo hýbání nohama v kódu
       if (stav === 'nahled') { g.position.set(0, 0, 0); g.rotation.set(0, g.rotation.y + dt * 0.9, 0); g.visible = true; }
       else { g.rotation.set(0, 0, (DRAHY[hrac.draha] - hrac.x) * -0.13); g.position.set(hrac.x, hrac.y, 0); g.visible = hrac.nesmrtelny > 0 ? Math.floor(hrac.nesmrtelny * 12) % 2 === 0 : true; }
@@ -496,6 +521,7 @@ export function vytvorBeh(ctx) {
     },
     pripravit(lv, idPostavy, rz) {
       level = lv; rezim = rz;
+      if (lv.nekonecny) { obt = OBTIZNOSTI[api.obtiznost] || OBTIZNOSTI.stredni; level = { ...lv, typy: obt.typy, hustota: obt.hustota, dvojita: 0, rychlost: [obt.start, obt.max] }; }
       for (const o of objekty) scene.remove(o.mesh); objekty.length = 0;
       jiskry.skryj();
       Object.assign(hrac, { draha: 1, x: 0, y: 0, vy: 0, drep: false, drepKlavesa: 0, nesmrtelny: 0, srdce: 3 });
@@ -530,8 +556,8 @@ export function vytvorBeh(ctx) {
     hud() {
       return {
         vlevo: '❤'.repeat(Math.max(0, hrac.srdce)) + '♡'.repeat(Math.max(0, 3 - hrac.srdce)),
-        stred: level.nekonecny ? Math.floor(vzdalenost) + mince * 5 : Math.floor(vzdalenost) + ' m',
-        stredPopis: level.nekonecny ? t('hud.points') : t('hud.goal', { n: level.cil }),
+        stred: level.nekonecny ? '👣 ' + Math.floor(vzdalenost * KROKU_NA_METR) : Math.floor(vzdalenost) + ' m',
+        stredPopis: level.nekonecny ? t('hud.steps') : t('hud.goal', { n: level.cil }),
         mince, postup: level.nekonecny ? null : Math.min(1, vzdalenost / level.cil),
       };
     },
@@ -541,6 +567,12 @@ export function vytvorBeh(ctx) {
 
       if (stav === 'hra') {
         if (!api.trenink) casHry += dt;
+        if (level.nekonecny && !api.trenink) {
+          // nekonečný běh: těžší podle uběhnutých metrů
+          rychlost = Math.min(obt.max, obt.start + vzdalenost * obt.rampa);
+          level.hustota = Math.max(obt.hustotaMin, obt.hustota - vzdalenost * 0.0004);
+          level.dvojita = Math.min(obt.dvojMax, vzdalenost * 0.0004);
+        } else
         rychlost = api.trenink ? 0 : Math.min(level.rychlost[1], level.rychlost[0] + casHry * 0.12);   // start rychlejší než dřív (vypadal jako zpomalený záběr)   // v návodu stojí na místě
         const dz = rychlost * dt;
         vzdalenost += dz; cestaTex.offset.y += dz / 10;
@@ -567,7 +599,7 @@ export function vytvorBeh(ctx) {
           if (o.typ === 'brana') { if (o.z > 0 && !konecHlasen) { konecHlasen = true; SFX.vyhra(); jiskry.vystrel(new THREE.Vector3(hrac.x, 2, -1), '#ffd23f', 40, 7, 1.2); ctx.konec({ vyhra: true, mince, srdce: hrac.srdce, vzdalenost }); } }
           else if (!o.hotovo && Math.abs(o.z) < 0.7 && Math.abs(hrac.x - o.mesh.position.x) < 1.0) {
             if (o.typ === 'mince' && hrac.y < 1.6) { o.hotovo = true; mince++; SFX.mince(); jiskry.vystrel(o.mesh.position, '#ffd23f', 6, 3, 0.4); scene.remove(o.mesh); }
-            else if (o.typ === 'hvezda' && (hrac.y > 0.7 || ruka)) { o.hotovo = true; mince += 3; SFX.hvezda(); jiskry.vystrel(o.mesh.position, '#ff9be8', 16, 5, 0.7); scene.remove(o.mesh); ctx.banner('+3', '#ff7ae0'); }
+            else if (o.typ === 'hvezda' && (o.zem || hrac.y > 0.7 || ruka)) { o.hotovo = true; mince += 3; SFX.hvezda(); jiskry.vystrel(o.mesh.position, '#ff9be8', 16, 5, 0.7); scene.remove(o.mesh); ctx.banner('+3', '#ff7ae0'); }
             else if (o.typ === 'nizky' || o.typ === 'vysoky' || o.typ === 'bedna') {
               const narazil = o.typ === 'nizky' ? hrac.y < 0.82 : o.typ === 'vysoky' ? !hrac.drep || hrac.y > 0.3 : true;
               if (narazil && hrac.nesmrtelny === 0) {
@@ -577,7 +609,8 @@ export function vytvorBeh(ctx) {
               } else if (!narazil) o.hotovo = true;
             }
           }
-          if (o.z > 9) { scene.remove(o.mesh); objekty.splice(i, 1); }
+          // mince a hvězdy, které dítě minulo, hned zmizí — jinak proletěly těsně u kamery a zakryly obraz (27. 11.)
+          if (o.z > 9 || ((o.typ === 'mince' || o.typ === 'hvezda') && o.z > 1.2)) { scene.remove(o.mesh); objekty.splice(i, 1); }
         }
         if (level.nekonecny) {
           const ns = Math.floor(vzdalenost / 350) % SVETY.length;

@@ -39,7 +39,7 @@ export const VOLNY = { ...Z, jmeno: 'Volný let', typ: 'volny', kruhu: Infinity,
 // souperu = kolik jezdců závodí proti tobě; vyhráváš, když nejsi poslední (hvězdy podle místa).
 const ZK = { ...Z, potreba: 0, souperu: 3, rychlost: 30 };
 export const LEVELY_KOSTE = [
-  { ...ZK, jmeno: 'Kouzelná louka', kruhu: 10, souperu: 2, posun: 0, nahore: '#3f9cff', dole: '#d6f0ff', amp: 22, vyska: 55, velikost: 1.3, rychlost: 28, navod: ['naklon', 'kouzlo'] },
+  { ...ZK, jmeno: 'Kouzelná louka', kruhu: 10, souperu: 2, posun: 0, nahore: '#3f9cff', dole: '#d6f0ff', amp: 22, vyska: 55, velikost: 1.3, rychlost: 28, navod: ['naklon', 'nahoru', 'turboKoste'] },
   { ...ZK, jmeno: 'Jezerní závod', kruhu: 11, souperu: 2, posun: 37, more: 22, nahore: '#4a8dff', dole: '#e2f3ff', amp: 40, vyska: 42, vlny: 24, velikost: 1.15, pomoc: 0.9 },
   { ...ZK, jmeno: 'Kaňon', kanon: true, kruhu: 12, posun: 81, nahore: '#ff9e5a', dole: '#ffe1b8', amp: 14, vyska: 32, velikost: 1.1, pomoc: 0.85 },
   { ...ZK, jmeno: 'Kamenné sloupy', sloupy: true, kruhu: 12, posun: 201, more: 8, nahore: '#2f86ff', dole: '#cfeaff', amp: 35, vyska: 50, pomoc: 0.75 },
@@ -49,6 +49,14 @@ export const LEVELY_KOSTE = [
   { ...ZK, vlny: 22, strmost: 1.5, jmeno: 'Velké finále', sloupy: true, kruhu: 15, posun: 700, nahore: '#ffb347', dole: '#fff0d6', amp: 18, vyska: 50, pohyb: 5, velikost: 0.95, pomoc: 0.45, rychlost: 32 },
 ];
 export const VOLNY_KOSTE = { ...VOLNY, jmeno: 'Volné létání', souperu: 0 };
+// Obtížnost volného letu a volného létání (27. 11.): s každým kruhem rychlejší, kruhy menší a dál od sebe do stran.
+// rychlost = na začátku, zrychleni = o kolik za kruh (strop +16), polomer = velikost kruhu na začátku, zuzeni = o kolik menší za kruh,
+// rozptyl = jak daleko do stran se kruhy objevují, pomoc = jak moc hra sama stáčí ke kruhu
+export const OBTIZNOSTI_LET = {
+  lehky: { rychlost: 24, zrychleni: 0.12, polomer: 13, zuzeni: 0.03, rozptyl: 35, pomoc: 0.8 },
+  stredni: { rychlost: 30, zrychleni: 0.25, polomer: 10, zuzeni: 0.06, rozptyl: 60, pomoc: 0.5 },
+  tezky: { rychlost: 33, zrychleni: 0.4, polomer: 9, zuzeni: 0.08, rozptyl: 90, pomoc: 0.3 },
+};
 
 // Udělá z postavičky průhledného „ducha“: vlastní kopie materiálů (sdílené se nesmí měnit), bez obrysu a stínu.
 function zduchovat(g) {
@@ -396,7 +404,7 @@ const MAV = { prah: 0.35, zaklad: 16, zaKus: 6, navrat: 0.3 };
     // kouzlo: jedno zápěstí nad hlavou (hůlka), druhé dole u násady
     const nad = w => ok(w) && L[w].y < hlava - sw * 0.15;
     const hulka = nad(15) !== nad(16) || (nad(15) && nad(16));
-    if (hulka && !kz.hulka) kouzlo();
+    if (hulka && !kz.hulka && stavTed === 'hra') turbo();   // ruka nahoru = TURBO (27. 11.: dřív kouzlo, dětem nebylo jasné)
     kz.hulka = hulka;
     // ruce na násadě: ta, která není nahoře (když jsou obě dole, průměr obou)
     const ruce = [15, 16].filter(w => ok(w) && !nad(w));
@@ -412,14 +420,15 @@ const MAV = { prah: 0.35, zaklad: 16, zaKus: 6, navrat: 0.3 };
       if (!hulka) {
         n += (x - kz.x0) * 2.4;
         poza.zdvih = poza.zdvih * 0.5 + (y - kz.y0) * 0.5;
-        const d = poza.zdvih, mrtva = 0.12;
-        vstup.smer = Math.abs(d) < mrtva ? 0 : omez((d - Math.sign(d) * mrtva) / 0.35, -1, 1);
+        // citlivější (27. 11.): menší mrtvá zóna a plná rychlost stoupání už při menším posunu rukou
+        const d = poza.zdvih, mrtva = 0.07;
+        vstup.smer = Math.abs(d) < mrtva ? 0 : omez((d - Math.sign(d) * mrtva) / 0.22, -1, 1);
       }
     }
     if (hulka) vstup.smer = 0;          // při kouzlu koště drží výšku
     const cilN = Math.abs(n) < 0.1 ? 0 : omez((n - Math.sign(n) * 0.1) / 0.9, -1, 1);
     vstup.naklon += (cilN - vstup.naklon) * omez(0.3 + Math.abs(cilN - vstup.naklon) * 1.1, 0.3, 0.85);
-    poza.stav = hulka ? 'pose.spell' : vstup.smer > 0.3 ? 'pose.up' : vstup.smer < -0.3 ? 'pose.down' : 'pose.broom';
+    poza.stav = hulka ? 'pose.turbo' : vstup.smer > 0.3 ? 'pose.up' : vstup.smer < -0.3 ? 'pose.down' : 'pose.broom';
   }
   function analyzuj(L, dt) {
     if (KOSTE) return analyzujKoste(L, dt);
@@ -560,9 +569,11 @@ const MAV = { prah: 0.35, zaklad: 16, zaKus: 6, navrat: 0.3 };
   let mavKlT = 0;
   addEventListener('keyup', e => { klavesy[e.code] = false; });
 
+  let obtL = OBTIZNOSTI_LET.stredni, polomerVolny = 10;
   function umistiVolnyKruh(k) {
     const f = dopredu(), bok = new THREE.Vector3(-f.z, 0, f.x);
-    const p = hrac.pos.clone().addScaledVector(f, nahoda(160, 380)).addScaledVector(bok, nahoda(-60, 60));
+    const p = hrac.pos.clone().addScaledVector(f, nahoda(160, 380)).addScaledVector(bok, nahoda(-obtL.rozptyl, obtL.rozptyl));
+    k.mesh.scale.setScalar(polomerVolny / 9);
     p.y = Math.min(220, Math.max(vyskaTerenu(p.x, p.z) + 20, hrac.pos.y + nahoda(-25, 25)));
     k.mesh.position.copy(p); k.mesh.rotation.set(0, hrac.yaw, 0);
     k.smer = f.clone(); k.stav = 0; k.predchozi = null;
@@ -618,6 +629,8 @@ const MAV = { prah: 0.35, zaklad: 16, zaKus: 6, navrat: 0.3 };
       strely.forEach(st => scene.remove(st.m)); strely.length = 0; souperi.length = 0; balonky.length = 0;
       postavSvet(lv); api.nastavPostavu(idPostavy); jiskry.skryj();
       if (lv.typ === 'volny') {
+        obtL = OBTIZNOSTI_LET[api.obtiznost] || OBTIZNOSTI_LET.stredni; polomerVolny = obtL.polomer;
+        level = { ...lv, rychlost: obtL.rychlost, pomoc: obtL.pomoc };
         hrac.pos.set(0, 120, 950); hrac.yaw = 0;
         for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(kruhGeo, svit('#ffc928', 0.5)); svetSkupina.add(m); const k = { mesh: m, smer: new THREE.Vector3(), stav: 0 }; kruhy.push(k); umistiVolnyKruh(k); }
       } else {
@@ -625,7 +638,7 @@ const MAV = { prah: 0.35, zaklad: 16, zaKus: 6, navrat: 0.3 };
         hrac.pos.set(drahaX(k0.z + 130), drahaY(k0.z + 130), k0.z + 130); hrac.yaw = 0;
         if (KOSTE) { postavSoupere(lv, idPostavy, hrac.pos.z); postavBalonky(lv, k0.z, kruhy.length > 1 ? k0.z - kruhy[1].mesh.position.z : 85); }
       }
-      Object.assign(hrac, { vy: 0, rychlost: lv.rychlost || 30, naklon: 0, turbo: 0, otres: 0 });
+      Object.assign(hrac, { vy: 0, rychlost: level.rychlost || 30, naklon: 0, turbo: 0, otres: 0 });
       vitrTed = 0; vitrSmer = Math.random() < 0.5 ? -1 : 1; vitrZmena = 7;
       pripravDravce(idPostavy);
       proudky.forEach(m => { m.visible = !!lv.vitr; if (lv.vitr) umistiProudek(m, true); });
@@ -636,7 +649,7 @@ const MAV = { prah: 0.35, zaklad: 16, zaKus: 6, navrat: 0.3 };
     zacatekOdpoctu() { kz.kal = false; kz.hulka = false; }, behemOdpoctu() {}, konecOdpoctu: () => true,
     klavesa(e) {
       klavesy[e.code] = true;
-      if (KOSTE) { if (e.code === 'Space' && !e.repeat) { kouzlo(); e.preventDefault(); } return; }
+      if (KOSTE) { if (e.code === 'Space' && !e.repeat) { turbo(); e.preventDefault(); } return; }
       if (e.code === 'Space' && !e.repeat) { mav(12); mavKlT = 0.55; e.preventDefault(); }
       if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && !e.repeat) turbo();
     },
@@ -647,7 +660,7 @@ const MAV = { prah: 0.35, zaklad: 16, zaKus: 6, navrat: 0.3 };
         const m = konecT >= 0 && mistoVCili ? mistoVCili : mistoTed();
         return { vlevo: '🏁 ' + m + '. / ' + (souperi.length + 1), stred: m + '.', stredPopis: t('hud.place'), mince: sebrano + balonkuSebrano * 2, postup: dalsiKruh / level.kruhu, cas: casLevelu, nejlepsi };
       }
-      if (level.typ === 'volny') return { vlevo: '◯ ' + sebrano, stred: sebrano, stredPopis: t('hud.rings'), mince: sebrano * 2, postup: null };
+      if (level.typ === 'volny') return { vlevo: '◯ ' + sebrano, stred: sebrano, stredPopis: t('hud.rings'), mince: sebrano * 2, postup: null, obtiznost: api.obtiznost };
       return { vlevo: '◯ ' + sebrano + ' / ' + level.kruhu, stred: sebrano + ' / ' + level.kruhu, stredPopis: t('hud.need', { n: level.potreba }), mince: sebrano * 2, postup: dalsiKruh / level.kruhu, cas: casLevelu, nejlepsi, dravec: dr.stav === 'honi' ? Math.max(0, Math.round(dr.vzad)) : null };
     },
     ukoncit() { if (level.typ === 'volny') vysledek(true); },
@@ -682,7 +695,7 @@ const MAV = { prah: 0.35, zaklad: 16, zaKus: 6, navrat: 0.3 };
       if (stav === 'hra' && api.trenink) {
         // návod: pták visí na místě, ale na pohyby reaguje (nahoru, dolů, náklon, turbo), ať dítě vidí, co dělá
         const vz = Math.min(vstup.vzlet, 30); vstup.vzlet = 0;
-        if (KOSTE) hrac.vy += (vstup.smer * 17 - hrac.vy) * Math.min(1, dt * 3);
+        if (KOSTE) hrac.vy += (vstup.smer * 22 - hrac.vy) * Math.min(1, dt * 5);
         else {
           hrac.vy += vz - TIZE * dt;
           if (vstup.strmhlav) hrac.vy += (DOLU - hrac.vy) * Math.min(1, dt * 3); else if (vstup.plachti) hrac.vy = Math.max(hrac.vy, PLACHTI);
@@ -706,7 +719,7 @@ const MAV = { prah: 0.35, zaklad: 16, zaKus: 6, navrat: 0.3 };
           zaznam.push([r(hrac.pos.x), r(hrac.pos.y), r(hrac.pos.z), Math.round(hrac.yaw * 100) / 100, Math.round(hrac.naklon * 100) / 100, Math.round(vstup.kridla * 10) / 10]);
         }
         const vz = Math.min(vstup.vzlet, 30); vstup.vzlet = 0;
-        if (KOSTE) hrac.vy += (vstup.smer * 17 - hrac.vy) * Math.min(1, dt * 3);   // koště drží výšku samo
+        if (KOSTE) hrac.vy += (vstup.smer * 22 - hrac.vy) * Math.min(1, dt * 5);   // koště drží výšku samo; rychlejší odezva (27. 11.)
         else {
           hrac.vy += vz; hrac.rychlost += vz * 0.12;
           hrac.vy -= TIZE * (KLIDNY() ? 0.55 : 1) * dt;          // klidný let: pták padá skoro o polovinu pomaleji
@@ -779,7 +792,13 @@ const MAV = { prah: 0.35, zaklad: 16, zaKus: 6, navrat: 0.3 };
         if (level.typ === 'volny') {
           for (const k of kruhy) {
             const od = hrac.pos.clone().sub(k.mesh.position);
-            if (od.length() < 10) { sebrano++; SFX.kruh(); jiskry.vystrel(k.mesh.position, '#ffd23f', 20, 8, 0.8); umistiVolnyKruh(k); continue; }
+            if (od.length() < polomerVolny + 0.5) {
+              sebrano++; SFX.kruh(); jiskry.vystrel(k.mesh.position, '#ffd23f', 20, 8, 0.8);
+              // těžší s každým kruhem
+              level.rychlost = Math.min(obtL.rychlost + 16, obtL.rychlost + sebrano * obtL.zrychleni);
+              polomerVolny = Math.max(6, obtL.polomer - sebrano * obtL.zuzeni);
+              umistiVolnyKruh(k); continue;
+            }
             if (od.dot(dopredu()) > 60 || od.length() > 800) umistiVolnyKruh(k);
           }
         } else {
@@ -802,7 +821,7 @@ const MAV = { prah: 0.35, zaklad: 16, zaKus: 6, navrat: 0.3 };
           // level končí vždycky proletem cílovou bránou
           if (hrac.pos.z < zCil) vysledek();
         }
-        if (KOSTE) for (const b of balonky) if (b.ziv && b.g.position.distanceTo(hrac.pos) < 4) prasknout(b);
+        if (KOSTE) for (const b of balonky) if (b.ziv && b.g.position.distanceTo(hrac.pos) < 5.5) prasknout(b);   // balónky se praskají proletem
         postava.g.position.copy(hrac.pos);
         postava.g.rotation.set(omez(hrac.vy * 0.02, vstup.strmhlav ? -0.6 : -0.2, 0.4), hrac.yaw, -hrac.naklon * 0.7);
         postava.kridla(hrac.turbo > 0.8 ? Math.sin(cas * 40) * 0.6 : vstup.kridla, cas);

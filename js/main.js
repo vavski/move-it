@@ -1,7 +1,7 @@
 // Řízení celé hry: domů → levely a postavičky → (čekání na ruce) → odpočet → hra → výsledek.
 import { THREE, renderer, snizKvalitu, $, ulozene, uloz, nactiDucha, ulozDucha, audio, prepniZvuk, hrajHudbu, SFX, kamera, ruce, zpracujRuce } from './zaklad.js';
 import { BEZCI, LETCI, KOSTATA } from './postavy.js';
-import { vytvorBeh, LEVELY as LV_BEH, NEKONECNY } from './beh.js';
+import { vytvorBeh, LEVELY as LV_BEH, NEKONECNY, KROKU_NA_METR } from './beh.js';
 import { vytvorLet, LEVELY as LV_LET, VOLNY, LEVELY_KOSTE, VOLNY_KOSTE } from './let.js';
 import { kresliPanacka, KROKY, UCINEK, KLAVESA } from './navod.js';
 import { stats } from './stats.js';
@@ -67,6 +67,7 @@ function naDomu() {
 }
 function naLevely(rz = rezimHry) {
   stav = 'levely'; rezimHry = rz; hrajHudbu('lobby');
+  $('obtiznost').classList.add('skryt');
   const r = R();
   $('levelyNadpis').textContent = t(r.nazev);
   const seznam = $('levelySeznam'); seznam.innerHTML = '';
@@ -82,15 +83,26 @@ function naLevely(rz = rezimHry) {
     seznam.appendChild(b);
   });
   const b = document.createElement('button'); b.className = 'lvl nekonecny';
-  const rek = ulozene.rekord[rz] || 0;
+  const reky = Object.values(rekordyRezimu(rz)), rek = reky.length ? Math.max(...reky) : 0;
   b.innerHTML = `<div class="ikonaLvl" style="color:var(--modra);font-weight:800">∞</div><div class="jm">${tn(r.extra.jmeno)}</div><div class="hv" style="font-size:15px">${rek ? t('lvl.record', { n: rek }) : '&nbsp;'}</div>`;
-  b.onclick = () => { SFX.klik(); spustLevel(-1); };
+  b.onclick = () => { SFX.klik(); ukazObtiznost(); };
   seznam.appendChild(b);
   skinIndex = Math.max(0, r.skiny.findIndex(s => s.id === ulozene.vybrany[rz]));
   ukazSkin();
   obnovOvladani();
   ukaz('levely'); obnovPenezenku();
 }
+
+// ---- obtížnost nekonečných režimů (27. 11.): lehká / střední / těžká, rekord zvlášť pro každou ----
+const OBT = ['lehky', 'stredni', 'tezky'];
+const rekordyRezimu = rz => (ulozene.rekordy ||= {})[rz] ||= {};
+function ukazObtiznost() {
+  const box = $('obtiznost'), rek = rekordyRezimu(rezimHry);
+  $('obtiznostVolby').innerHTML = OBT.map(o => `<button class="tl obtVolba obt-${o}" data-obt="${o}">${t('diff.' + o)}<small>${rek[o] ? t('lvl.record', { n: rek[o] }) : '&nbsp;'}</small></button>`).join('');
+  box.querySelectorAll('[data-obt]').forEach(b => b.onclick = () => { SFX.klik(); box.classList.add('skryt'); ulozene.obtiznost = b.dataset.obt; uloz(); spustLevel(-1); });
+  box.classList.remove('skryt');
+}
+$('obtiznostZpet').onclick = () => { SFX.klik(); $('obtiznost').classList.add('skryt'); };
 
 // obrázek u levelu, ať dítě bez čtení pozná, co ho čeká
 const IKONY = {
@@ -182,8 +194,8 @@ $('navodPreskoc').onclick = () => { SFX.klik(); konecNavodu(); };
 // malé obrázky pohybů vpravo dole místo textu (pro děti, co neumí číst)
 function napovedaObrazky() {
   const n = $('napoveda'); n.innerHTML = '<div class="napovedaObr"></div>';
-  const poz = rezimHry === 'let' ? ['mav', 'zatacka', 'strmhlav', 'kure'] : rezimHry === 'koste' ? ['naklon', 'nahoru', 'kouzlo'] : ['krok', 'skok', 'drep'];
-  const casy = { naklon: 0.8, nahoru: 0.5, kouzlo: 0.4, mav: 0.2, zatacka: 0.8, strmhlav: 0, kure: 0.1, krok: 1, skok: 0.5, drep: 0.5 };
+  const poz = rezimHry === 'let' ? ['mav', 'zatacka', 'strmhlav', 'kure'] : rezimHry === 'koste' ? ['naklon', 'nahoru', 'turboKoste'] : ['krok', 'skok', 'drep'];
+  const casy = { naklon: 0.8, nahoru: 0.5, turboKoste: 0.2, kouzlo: 0.4, mav: 0.2, zatacka: 0.8, strmhlav: 0, kure: 0.1, krok: 1, skok: 0.5, drep: 0.5 };
   for (const p of poz) {
     const d = document.createElement('div'), c = document.createElement('canvas'); c.width = 100; c.height = 120;
     kresliPanacka(c.getContext('2d'), 100, 120, p, casy[p]);
@@ -204,6 +216,7 @@ async function spustLevel(i) {
   $('kam').classList.toggle('skryt', ovladani !== 'kamera');
   const r = R(), lv = i < 0 ? r.extra : r.levely[i];
   r.api.klidny = !!ulozene.klidny;
+  r.api.obtiznost = ulozene.obtiznost || 'stredni';
   r.api.pripravit(lv, ulozene.vybrany[rezimHry], ovladani);
   // duch = nejlepší let v tomhle levelu (jen let; v koštěti jsou soupeři)
   if (i >= 0 && r.api.nastavDucha) { const d = nactiDucha(rezimHry + '-' + i); r.api.nastavDucha(d?.stopa, d?.id, casyLevelu(rezimHry, i)[0]?.t); }
@@ -236,9 +249,11 @@ function konecHry(v) {
     ulozene.odemceno[rezimHry] = Math.max(ulozene.odemceno[rezimHry], Math.min(r.levely.length, levelIndex + 2));
   }
   if (levelIndex < 0) {
-    const body = rezimHry === 'beh' ? Math.floor(v.vzdalenost) + v.mince * 5 : v.kruhy;
-    if (body > (ulozene.rekord[rezimHry] || 0)) { ulozene.rekord[rezimHry] = body; rekordText = t('res.newRecord', { n: body }); }
-    else rekordText = t('res.record', { n: ulozene.rekord[rezimHry] });
+    // rekord zvlášť pro každou obtížnost: v běhu kroky, v letu a koštěti kruhy
+    const body = rezimHry === 'beh' ? Math.floor(v.vzdalenost * KROKU_NA_METR) : v.kruhy;
+    const rek = rekordyRezimu(rezimHry), o = ulozene.obtiznost || 'stredni', nazev = t('diff.' + o);
+    if (body > (rek[o] || 0)) { rek[o] = body; rekordText = nazev + ' · ' + t('res.newRecord', { n: body }); }
+    else rekordText = nazev + ' · ' + t('res.record', { n: rek[o] || 0 });
   }
   // čas levelu: žebříček 5 nejlepších (kdo + čas), nejlepší let se uloží jako duch
   let novyZaznam = null, novyRekordCasu = false;
@@ -265,7 +280,7 @@ function konecHry(v) {
   $('vysDetail').textContent = rezimHry === 'koste' && levelIndex >= 0
     ? t('res.broom', { p: v.misto, n: v.hracu, k: v.kruhy, b: v.balonky })
     : rezimHry === 'beh'
-    ? (levelIndex < 0 ? t('res.runEndless', { m: Math.floor(v.vzdalenost), c: v.mince }) : v.vyhra ? t('res.runWin', { lvl: tn(lv.jmeno) }) : t('res.runLose', { m: Math.floor(v.vzdalenost), cil: lv.cil }))
+    ? (levelIndex < 0 ? t('res.runSteps', { k: Math.floor(v.vzdalenost * KROKU_NA_METR), m: Math.floor(v.vzdalenost), c: v.mince }) : v.vyhra ? t('res.runWin', { lvl: tn(lv.jmeno) }) : t('res.runLose', { m: Math.floor(v.vzdalenost), cil: lv.cil }))
     : (levelIndex < 0 ? t('res.flyEndless', { k: v.kruhy }) : t('res.fly', { k: v.kruhy, n: lv.kruhu }) + (v.vyhra ? '' : t('res.flyNeed', { n: lv.potreba })));
   $('vysMince').textContent = v.mince;
   $('vysRekord').textContent = rekordText;

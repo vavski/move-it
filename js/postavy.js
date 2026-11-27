@@ -30,11 +30,15 @@ function dino(o) {
   const telo = toon(o.telo), bricho = toon(o.bricho), ostny = o.ostnySviti ? svit(o.ostny, 0.9) : toon(o.ostny);
   const t = dej(g, S(0.56), telo, 0, 1.02, 0); t.scale.set(1, 1.1, 1.18);
   const b = dej(g, S(0.42, 12, 10), bricho, 0, 0.98, -0.36); b.scale.set(1, 1.15, 0.6);
-  dej(g, B(0.66, 0.54, 0.74), telo, 0, 1.78, -0.3);
-  dej(g, B(0.56, 0.32, 0.44), telo, 0, 1.66, -0.84);
+  // hlava z oblých tvarů (27. 11.: dřív dvě krabice a Dino vypadal jako čtverec)
+  const hl = dej(g, S(0.42, 16, 12), telo, 0, 1.8, -0.32); hl.scale.set(1, 0.9, 1.08);
+  const cum = dej(g, S(0.3, 16, 12), telo, 0, 1.64, -0.78); cum.scale.set(1.05, 0.66, 1.15);
+  for (const sx of [-1, 1]) dej(g, S(0.035, 6, 5), toon('#1b1430'), sx * 0.1, 1.72, -1.1);   // nozdry
+  const usmev = dej(g, new THREE.TorusGeometry(0.17, 0.025, 6, 16, Math.PI), toon('#1b1430'), 0, 1.6, -1.07); usmev.rotation.z = Math.PI; usmev.userData.bezObrysu = true;
   for (const sx of [-1, 1]) {
-    dej(g, S(0.12, 10, 8), toon('#ffffff'), sx * 0.21, 1.93, -0.6);
-    dej(g, S(0.06, 8, 6), toon(o.oci || '#111111'), sx * 0.21, 1.93, -0.71);
+    dej(g, S(0.13, 12, 10), toon('#ffffff'), sx * 0.21, 1.95, -0.64);
+    dej(g, S(0.065, 10, 8), toon(o.oci || '#111111'), sx * 0.22, 1.96, -0.76);
+    const lesk = dej(g, S(0.022, 6, 5), new THREE.MeshBasicMaterial({ color: '#ffffff' }), sx * 0.24, 1.99, -0.82); lesk.userData.bezObrysu = true;
     if (o.rohy) { const r = dej(g, K(0.08, 0.36, 6), toon('#ffd23f'), sx * 0.2, 2.17, -0.2); r.rotation.x = -0.5; r.rotation.z = -sx * 0.25; }
   }
   [[2.1, -0.22], [1.78, 0.14], [1.45, 0.47], [1.1, 0.64], [0.8, 0.68]].forEach(([y, z], i) => {
@@ -46,7 +50,7 @@ function dino(o) {
   for (const sx of [-1, 1]) {
     const k = new THREE.Group(); k.position.set(sx * 0.3, 0.68, 0); g.add(k);
     dej(k, C(0.18, 0.15, 0.62, 8), telo, 0, -0.3, 0);
-    dej(k, B(0.32, 0.14, 0.44), telo, 0, -0.6, -0.08);
+    const chodidlo = dej(k, S(0.2, 12, 8), telo, 0, -0.6, -0.1); chodidlo.scale.set(0.9, 0.5, 1.25);
     nohy.push(k);
     const r = new THREE.Group(); r.position.set(sx * 0.43, 1.35, -0.32); g.add(r);
     dej(r, C(0.075, 0.06, 0.38, 6), telo, 0, -0.17, 0);

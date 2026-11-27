@@ -210,6 +210,13 @@
   #vysKdo button { font-size:22px; padding:2px 6px; border-radius:10px; background:var(--panel-svetly); }
   #vysKdo button.aktivni { background:var(--zluta); }
   #vysVideo { margin-top:10px; }
+  #obtiznost { position:fixed; inset:0; z-index:8; display:flex; align-items:center; justify-content:center; padding:16px; background:rgba(8,12,40,.55); }
+  #obtiznostVolby { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-top:12px; }
+  .obtVolba { font-size:24px; padding:12px 18px; min-width:140px; display:flex; flex-direction:column; align-items:center; line-height:1.1; }
+  .obtVolba small { font-size:14px; opacity:.85; font-weight:700; margin-top:4px; }
+  .obt-lehky { background:#3ddc84; color:#063; box-shadow:0 5px 0 #1d9a55; }
+  .obt-stredni { background:var(--zluta); color:#3a2300; box-shadow:0 5px 0 var(--zluta-tma); }
+  .obt-tezky { background:#ff4d5e; color:#fff; box-shadow:0 5px 0 #b0202e; }
   .volby { display:flex; gap:6px; margin-top:6px; justify-content:center; flex-wrap:wrap; }
   .volba { font-size:15px; padding:6px 10px; background:var(--panel-svetly); border-radius:12px; }
   .volba.aktivni { background:var(--zluta); color:#3a2300; }
@@ -253,7 +260,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
   <div class="rezimy">
     <button class="rezim" id="btnBeh"><div class="ikona">🦖</div><div class="nazev" data-i18n="mode.beh">RUN</div><div class="popis" data-i18n="mode.beh.desc">dodge, jump, duck</div></button>
     <button class="rezim" id="btnLet"><div class="ikona">🦅</div><div class="nazev" data-i18n="mode.let">FLY</div><div class="popis" data-i18n="mode.let.desc">flap your arms and fly through rings</div></button>
-    <button class="rezim" id="btnKoste"><span class="beta">BETA</span><div class="ikona">🧹</div><div class="nazev" data-i18n="mode.koste">BROOM</div><div class="popis" data-i18n="mode.koste.desc">race on a broom and cast spells</div></button>
+    <button class="rezim" id="btnKoste"><span class="beta">BETA</span><div class="ikona">🧹</div><div class="nazev" data-i18n="mode.koste">BROOM</div><div class="popis" data-i18n="mode.koste.desc">race on a broom</div></button>
   </div>
   <div class="pwaAkce">
     <button id="btnInstalovat" class="instalovat skryt" data-i18n="install">Install app</button>
@@ -280,6 +287,14 @@ window.addEventListener('beforeinstallprompt', function (e) {
     </div>
   </div>
 </section>
+
+<!-- OBTÍŽNOST NEKONEČNÉHO REŽIMU -->
+<div id="obtiznost" class="skryt"><div class="panel">
+  <h3 data-i18n="diff.title">CHOOSE DIFFICULTY</h3>
+  <p data-i18n="diff.body">The further you go, the harder it gets.</p>
+  <div id="obtiznostVolby"></div>
+  <div class="tlacitka"><button class="tl tl-svetle" id="obtiznostZpet" data-i18n="back.plain">Back</button></div>
+</div></div>
 
 <!-- ČEKÁNÍ NA RUCE -->
 <section class="obrazovka skryt" id="cekam">
