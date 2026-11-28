@@ -9,7 +9,8 @@ export const omez = (x, a, b) => Math.max(a, Math.min(b, x));
 export const $ = id => document.getElementById(id);
 
 // ================= RENDERER =================
-export const renderer = new THREE.WebGLRenderer({ canvas: $('svet'), antialias: true });
+// preserveDrawingBuffer: iPhone jinak do nahrávaného videa místo hry kreslí černou plochu (28. 11.)
+export const renderer = new THREE.WebGLRenderer({ canvas: $('svet'), antialias: true, preserveDrawingBuffer: true });
 // Kvalita obrazu po stupních. Telefon toho dělá najednou hodně (kamera + rozpoznávání postavy + kreslení hry,
 // při zrcadlení na TV ještě posílá obraz do televize) — na videu z 22. 11. hra běžela jen ~10 snímků za sekundu,
 // a protože herní čas má strop na jeden snímek, běžela i zpomaleně. Proto: telefon začíná rovnou na nižší
@@ -18,7 +19,10 @@ export const renderer = new THREE.WebGLRenderer({ canvas: $('svet'), antialias: 
 const telefon = matchMedia('(pointer:coarse)').matches;
 const OSTROST = [Math.min(devicePixelRatio, 2), 1, 1, 0.75, 0.6];
 export const kvalita = { stupen: telefon ? 1 : 0, max: OSTROST.length - 1 };
-try { kvalita.stupen = Math.max(kvalita.stupen, Math.min(kvalita.max, +localStorage.getItem('moveit-kvalita') || 0)); } catch {}
+// Zapamatuje se nejvýš stupeň 2 (bez stínů, ostrost 1×). Zmenšený a roztažený obraz (3, 4) platí jen do zavření hry —
+// jinak by jedna sekající hra (třeba s nahráváním videa) nechala hru rozmazanou napořád (28. 11.).
+const TRVALE_MAX = 2;
+try { kvalita.stupen = Math.max(kvalita.stupen, Math.min(TRVALE_MAX, +localStorage.getItem('moveit-kvalita') || 0)); } catch {}
 renderer.setPixelRatio(OSTROST[kvalita.stupen]);
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = kvalita.stupen < 2;
@@ -27,7 +31,7 @@ renderer.shadowMap.type = telefon ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 export function snizKvalitu() {
   if (kvalita.stupen >= kvalita.max) return false;
   kvalita.stupen++;
-  try { localStorage.setItem('moveit-kvalita', kvalita.stupen); } catch {}
+  try { localStorage.setItem('moveit-kvalita', Math.min(TRVALE_MAX, kvalita.stupen)); } catch {}
   renderer.setPixelRatio(OSTROST[kvalita.stupen]);
   renderer.setSize(innerWidth, innerHeight);
   const stiny = kvalita.stupen < 2;

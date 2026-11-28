@@ -4,7 +4,10 @@
 import { renderer, kamera, zvukovaStopa } from './zaklad.js';
 import { t } from './i18n.js';
 
-const W = 720, H = 1280, PAS = 64;          // rozměr videa, výška pruhu s logem mezi kamerou a hrou
+// Rozměr videa. Telefon (28. 11.: iPhone na televizi sekal) nahrává menší video a 24 snímků za sekundu,
+// aby mu zbyl výkon na hru; kreslí se stejně, jen zmenšené (měřítko M).
+const TELEFON = matchMedia('(pointer:coarse)').matches;
+const W = 720, H = 1280, PAS = 64, M = TELEFON ? 0.75 : 1, FPS = TELEFON ? 24 : 30;
 const SPOJENI = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28]];
 const TYPY = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
 
@@ -32,28 +35,31 @@ export const nahravani = {
   umi: typeof MediaRecorder !== 'undefined' && !!HTMLCanvasElement.prototype.captureStream && !!CanvasRenderingContext2D.prototype.roundRect,
   get bezi() { return !!rec && rec.state === 'recording'; },
   get video() { return vysledek; },
+  get platno() { return platno; },
   zacni(kamerou) {
     this.zrus();
     if (!this.umi) return false;
     typ = TYPY.find(x => MediaRecorder.isTypeSupported(x)) || '';
-    if (!platno) { platno = document.createElement('canvas'); platno.width = W; platno.height = H; k = platno.getContext('2d'); }
+    if (!platno) { platno = document.createElement('canvas'); platno.width = W * M; platno.height = H * M; k = platno.getContext('2d'); }
     video = document.getElementById('video');
     sKamerou = kamerou; posledni = 0; kousky = []; vysledek = null;
     this.snimek({});                                   // první snímek hned, ať video nezačíná černě
-    const proud = platno.captureStream(30);
+    const proud = platno.captureStream(FPS);
     const zvuk = zvukovaStopa(); if (zvuk) proud.addTrack(zvuk);
-    try { rec = new MediaRecorder(proud, { mimeType: typ || undefined, videoBitsPerSecond: 3_000_000 }); }
+    try { rec = new MediaRecorder(proud, { mimeType: typ || undefined, videoBitsPerSecond: TELEFON ? 2_000_000 : 3_000_000 }); }
     catch { rec = null; return false; }
     rec.ondataavailable = e => { if (e.data && e.data.size) kousky.push(e.data); };
-    rec.start(1000);
+    // bez dělení na kousky: iPhone z kousků po sekundě složil video jen asi 20 s dlouhé (28. 11.)
+    rec.start();
     return true;
   },
   // jeden snímek videa; volá se hned po vykreslení hry (jinak by bylo plátno hry prázdné)
   snimek(info) {
     if (!k) return;
     const ted = performance.now();
-    if (ted - posledni < 30) return;                   // stačí 30 snímků za sekundu
+    if (ted - posledni < 1000 / FPS - 4) return;        // víc snímků video nepotřebuje
     posledni = ted;
+    k.setTransform(M, 0, 0, M, 0, 0);
     k.fillStyle = '#0e1230'; k.fillRect(0, 0, W, H);
     const horni = sKamerou ? Math.round(H * 0.36) : 0;
     const hra = renderer.domElement;
