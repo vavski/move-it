@@ -210,7 +210,7 @@ export function model(soubor, { vyska = 2.3, otoc = Math.PI, mapa = {}, barvy = 
       if (!clip) continue;
       const ak = p.mixer.clipAction(clip);
       // kotoul (Roll) se opakuje, dokud je dítě v dřepu; ostatní dřepy a skok jen jednou
-      if (nase === 'jump' || (nase === 'crouch' && !/roll/i.test(clip.name))) { ak.setLoop(THREE.LoopOnce); ak.clampWhenFinished = true; }
+      if (nase === 'jump' || nase === 'defeat' || nase === 'hit' || (nase === 'crouch' && !/roll/i.test(clip.name))) { ak.setLoop(THREE.LoopOnce); ak.clampWhenFinished = true; }
       if (nase === 'jump') ak.timeScale = clip.duration / skok;   // skok ve hře trvá asi 0,75 s
       p.akce[nase] = ak;
     }

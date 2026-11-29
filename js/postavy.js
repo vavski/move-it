@@ -3,6 +3,9 @@ import { THREE, toon, svit, pruhledny, obrys, stin } from './zaklad.js';
 import { ptak2, drak2, vazka2, letecModel, jezdec } from './letci.js';
 import { model } from './bezci.js';
 const VYSKA = 2.6;   // výška všech lidí a robotů
+// Hrdinové (29. 11.): vlastní chibi postavy podle obrázku (3D z obrázku přes TRELLIS, Zlatý rytíř = přebarvený KayKit Knight),
+// kostra a pohyby z KayKit Adventurers (CC0), klipy Idle/Run/Jump/Crouch/Cheer/Defeat/Hit/Sit/Wave
+const HRDINA = { vyska: 2.4, mapa: { crouch: 'Crouch', cheer: 'Cheer', defeat: 'Defeat', hit: 'Hit', wave: 'Wave' } };
 const CLOVEK = { vyska: VYSKA, mapa: { crouch: 'Roll' }, barvy: { Skin: '#f3c7a1' } };
 const ZVIRE = { vyska: 2.1, mapa: { sprint: 'Gallop', jump: 'Gallop_Jump' } };
 // Karatista je holohlavý a zezadu splýval s hnědou cestou → černé vlasy přidělané na kost hlavy.
@@ -118,8 +121,8 @@ export const BEZCI = [
   // Vyřazeni Zombík a Alien (strašidelní), Mech Stan a Mike (moc detailní, nehodí se). Dino je zpátky původní z kódu.
   // Barvy jsou schválně syté a světlé: v toon stínování zezadu jinak vypadaly vybledle a tmavě.
   ...[
-    ['karate', 'Karatista', 0, 'Kimono_Male', { ...CLOVEK, po: vlasy('#231c18') }],
-    ['karatistka', 'Karatistka', 0, 'Kimono_Female', CLOVEK],
+    ['karate', 'Karatista', 0, 'Hero_KarateBoy', HRDINA],
+    ['karatistka', 'Karatistka', 0, 'Kimono_Female', CLOVEK],   // nová verze hrdinky se ještě dolaďuje (29. 11.)
     ['hrdina', 'Modrásek', 120, 'PlatformHero', { vyska: 2.5, mapa: { crouch: 'Duck' } }],
     ['shiba', 'Pejsek', 180, 'ShibaInu', { ...ZVIRE, barvy: { Main: '#f39a3c', Main_Light: '#ffffff', Black: '#3a2a22' } }],
     ['slepice', 'Slepice', 220, 'Chicken', { vyska: 1.9, mapa: { jump: null }, jas: 2.1 }],
@@ -135,12 +138,12 @@ export const BEZCI = [
     ['stin', 'Stín', 350, 'KayKit_Rogue_Hooded', { ...DOBRODRUH, po: kaykit(['Knife']) }],
     ['barbar', 'Barbar', 450, 'KayKit_Barbarian', { ...DOBRODRUH, po: kaykit(['1H_Axe']) }],
     ['mag', 'Mág', 600, 'KayKit_Mage', { ...DOBRODRUH, po: kaykit(['1H_Wand']) }],
-    ['ninja', 'Ninja', 380, 'Ninja_Male', { ...CLOVEK, pasekOci: '#f3c7a1', barvy: { ...CLOVEK.barvy, Main: '#e0362f', Details: '#ffd23f', Grey: '#3a3a44' } }],
-    ['pirat', 'Pirát', 450, 'Pirate_Male', CLOVEK],
-    ['viking', 'Viking', 700, 'Viking_Male', CLOVEK],
-    ['carodej', 'Čaroděj', 1000, 'Wizard', CLOVEK],
-    ['carodejnice', 'Čarodějnice', 1100, 'Witch', CLOVEK],
-    ['rytir', 'Zlatý rytíř', 1200, 'Knight_Golden_Male', { ...CLOVEK, barvy: { ...CLOVEK.barvy, Armor: '#f7b51e', Armor_Dark: '#b8740c', Detail: '#d8323a', Red: '#d8323a' } }],
+    ['ninja', 'Ninja', 380, 'Hero_Ninja', HRDINA],
+    ['pirat', 'Pirát', 450, 'Hero_Pirate', HRDINA],
+    ['viking', 'Viking', 700, 'Hero_Viking', HRDINA],
+    ['carodej', 'Čaroděj', 1000, 'Hero_Wizard', HRDINA],
+    ['carodejnice', 'Čarodějnice', 1100, 'Hero_Witch', HRDINA],
+    ['rytir', 'Zlatý rytíř', 1200, 'Hero_GoldenKnight', HRDINA],
     // Yeti (23. 11.): vlastní postava – obrázek a 3D model z 3D AI Studia, kostra a pohyby z Mixama
     ['yeti', 'Yeti', 900, 'Yeti', { vyska: 2.6, jas: 1.35, mapa: { crouch: 'Crouch' } }],
     ['para', 'Parasaurus', 1300, 'Parasaurolophus', { vyska: 2.5, barvy: { Green: '#f08a2c', LightGreen: '#ffd38a', LightYellow: '#fff0c8', Red: '#c2331e' } }],
@@ -256,15 +259,16 @@ export const LETCI = [
 // Jezdci na koštěti: lidé z běhu posazení na koště z kódu. Liší se postavou, barvou koštěte a stopou.
 // Režim Koště je BETA (22. 11.), proto jsou všichni jezdci zdarma.
 const KUZE = { Skin: '#f3c7a1' };
+const HRDINA_KOSTE = { vyska: 2.1, mapa: { idle: 'Sit' }, poza: [], boky: 'hips' };   // hrdinové mají kostru KayKit: sedí podle klipu Sit jako dobrodruzi
 export const KOSTATA = [
-  { id: 'ko-carodejnice', jmeno: 'Čarodějnice', cena: 0, vytvor: () => jezdec('Witch', { barvy: KUZE, stopa: '#b06bff' }) },
-  { id: 'ko-karate', jmeno: 'Karatista', cena: 0, vytvor: () => jezdec('Kimono_Male', { barvy: KUZE, po: vlasy('#231c18'), metla: '#ffd23f', pasek: '#2f6bff' }) },
+  { id: 'ko-carodejnice', jmeno: 'Čarodějnice', cena: 0, vytvor: () => jezdec('Hero_Witch', { ...HRDINA_KOSTE, stopa: '#b06bff' }) },
+  { id: 'ko-karate', jmeno: 'Karatista', cena: 0, vytvor: () => jezdec('Hero_KarateBoy', { ...HRDINA_KOSTE, metla: '#ffd23f', pasek: '#2f6bff' }) },
   { id: 'ko-karatistka', jmeno: 'Karatistka', cena: 0, vytvor: () => jezdec('Kimono_Female', { barvy: KUZE, metla: '#ffd23f', pasek: '#ff4d8d', stopa: '#ff8ad0' }) },
-  { id: 'ko-carodej', jmeno: 'Čaroděj', cena: 0, vytvor: () => jezdec('Wizard', { barvy: KUZE, nasada: '#5a3a8a', pasek: '#ffd23f', stopa: '#4ff3ff' }) },
-  { id: 'ko-ninja', jmeno: 'Ninja', cena: 0, vytvor: () => jezdec('Ninja_Male', { pasekOci: '#f3c7a1', barvy: { ...KUZE, Main: '#e0362f', Details: '#ffd23f', Grey: '#3a3a44' }, nasada: '#2a2a33', metla: '#e0362f', pasek: '#ffd23f', stopa: '#ff4d5e' }) },
-  { id: 'ko-pirat', jmeno: 'Pirát', cena: 0, vytvor: () => jezdec('Pirate_Male', { barvy: KUZE, pasek: '#2f6bff', stopa: '#7fd8ff' }) },
-  { id: 'ko-viking', jmeno: 'Viking', cena: 0, vytvor: () => jezdec('Viking_Male', { barvy: KUZE, nasada: '#5a3a22', pasek: '#c0c6d0', stopa: '#ffffff' }) },
-  { id: 'ko-rytir', jmeno: 'Zlatý rytíř', cena: 0, vytvor: () => jezdec('Knight_Golden_Male', { barvy: { ...KUZE, Armor: '#f7b51e', Armor_Dark: '#b8740c', Detail: '#d8323a', Red: '#d8323a' }, nasada: '#c48a00', metla: '#fff1b0', pasek: '#d8323a', stopa: '#ffd23f' }) },
+  { id: 'ko-carodej', jmeno: 'Čaroděj', cena: 0, vytvor: () => jezdec('Hero_Wizard', { ...HRDINA_KOSTE, nasada: '#5a3a8a', pasek: '#ffd23f', stopa: '#4ff3ff' }) },
+  { id: 'ko-ninja', jmeno: 'Ninja', cena: 0, vytvor: () => jezdec('Hero_Ninja', { ...HRDINA_KOSTE, nasada: '#2a2a33', metla: '#e0362f', pasek: '#ffd23f', stopa: '#ff4d5e' }) },
+  { id: 'ko-pirat', jmeno: 'Pirát', cena: 0, vytvor: () => jezdec('Hero_Pirate', { ...HRDINA_KOSTE, pasek: '#2f6bff', stopa: '#7fd8ff' }) },
+  { id: 'ko-viking', jmeno: 'Viking', cena: 0, vytvor: () => jezdec('Hero_Viking', { ...HRDINA_KOSTE, nasada: '#5a3a22', pasek: '#c0c6d0', stopa: '#ffffff' }) },
+  { id: 'ko-rytir', jmeno: 'Zlatý rytíř', cena: 0, vytvor: () => jezdec('Hero_GoldenKnight', { ...HRDINA_KOSTE, nasada: '#c48a00', metla: '#fff1b0', pasek: '#d8323a', stopa: '#ffd23f' }) },
   // dobrodruzi KayKit (29. 11.): sedí podle vlastní animace sezení (Sit_Chair_Pose)
   ...[
     ['ko-rytir2', 'Rytíř', 'KayKit_Knight', ['1H_Sword'], { nasada: '#5a3a22', pasek: '#d8323a', stopa: '#ffffff' }],

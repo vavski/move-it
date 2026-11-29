@@ -481,13 +481,15 @@ export function vytvorBeh(ctx) {
   // Ve výběru postav kouká postavička k dítěti a jen se pohupuje ze strany na stranu (29. 11.: když se točila dokola,
   // začínala zády a obličej byl vidět jen chvilku).
   const NAHLED_UHEL = () => Math.PI + Math.sin(performance.now() / 1000 * 0.9) * 0.55;
+  let konecAnim = null;   // 'cheer' / 'defeat' po konci levelu (hrdinové mají vlastní klipy)
   function animuj(dt, stav) {
     const g = postava.g;
     obnovPodHracem(stav, casHry);
     if (postava.kenney) {   // postava od Kenney.nl: hotové animace místo hýbání nohama v kódu
       if (stav === 'nahled') { g.position.set(0, 0, 0); g.rotation.set(0, NAHLED_UHEL(), 0); g.visible = true; }
       else { g.rotation.set(0, 0, (DRAHY[hrac.draha] - hrac.x) * -0.13); g.position.set(hrac.x, hrac.y, 0); g.visible = hrac.nesmrtelny > 0 ? Math.floor(hrac.nesmrtelny * 12) % 2 === 0 : true; }
-      hrajAnimaci(postava, stav === 'nahled' ? 'idle' : stav !== 'hra' ? 'idle' : hrac.y > 0.05 ? 'jump' : hrac.drep ? 'crouch' : 'sprint', 0.12);
+      const ak = postava.akce;
+      hrajAnimaci(postava, stav === 'nahled' ? (ak.wave ? 'wave' : 'idle') : stav === 'konec' && konecAnim && ak[konecAnim] ? konecAnim : stav !== 'hra' ? 'idle' : ak.hit && hrac.nesmrtelny > 1.15 ? 'hit' : hrac.y > 0.05 ? 'jump' : hrac.drep ? 'crouch' : 'sprint', 0.12);
       if (postava.mixer) postava.mixer.update(dt * (stav === 'hra' ? Math.max(1, rychlost / 9) : 1));
       // modely bez animace dřepu (dinosauři, robot) se při dřepu přimáčknou k zemi
       if (!postava.akce.crouch) {
@@ -523,7 +525,7 @@ export function vytvorBeh(ctx) {
       scene.add(postava.g);
     },
     pripravit(lv, idPostavy, rz) {
-      level = lv; rezim = rz;
+      level = lv; rezim = rz; konecAnim = null;
       if (lv.nekonecny) { obt = OBTIZNOSTI[api.obtiznost] || OBTIZNOSTI.stredni; level = { ...lv, typy: obt.typy, hustota: obt.hustota, dvojita: 0, rychlost: [obt.start, obt.max] }; }
       for (const o of objekty) scene.remove(o.mesh); objekty.length = 0;
       jiskry.skryj();
@@ -599,7 +601,7 @@ export function vytvorBeh(ctx) {
           o.z += dz; o.mesh.position.z = o.z;
           if (o.typ === 'mince' || o.typ === 'hvezda') o.mesh.rotation.y += dt * 2.5;   // pomaleji, ať je obrázek na minci vidět
           if (o.jezdi) { const k = (Math.sin(casHry * 2.2 + o.jezdi.faze) + 1) / 2; o.mesh.position.x = DRAHY[o.jezdi.od] + (DRAHY[o.jezdi.do] - DRAHY[o.jezdi.od]) * k; }
-          if (o.typ === 'brana') { if (o.z > 0 && !konecHlasen) { konecHlasen = true; SFX.vyhra(); jiskry.vystrel(new THREE.Vector3(hrac.x, 2, -1), '#ffd23f', 40, 7, 1.2); ctx.konec({ vyhra: true, mince, srdce: hrac.srdce, vzdalenost }); } }
+          if (o.typ === 'brana') { if (o.z > 0 && !konecHlasen) { konecHlasen = true; konecAnim = 'cheer'; SFX.vyhra(); jiskry.vystrel(new THREE.Vector3(hrac.x, 2, -1), '#ffd23f', 40, 7, 1.2); ctx.konec({ vyhra: true, mince, srdce: hrac.srdce, vzdalenost }); } }
           else if (!o.hotovo && Math.abs(o.z) < 0.7 && Math.abs(hrac.x - o.mesh.position.x) < 1.0) {
             if (o.typ === 'mince' && hrac.y < 1.6) { o.hotovo = true; mince++; SFX.mince(); jiskry.vystrel(o.mesh.position, '#ffd23f', 6, 3, 0.4); scene.remove(o.mesh); }
             else if (o.typ === 'hvezda' && (o.zem || hrac.y > 0.7 || ruka)) { o.hotovo = true; mince += 3; SFX.hvezda(); jiskry.vystrel(o.mesh.position, '#ff9be8', 16, 5, 0.7); scene.remove(o.mesh); ctx.banner('+3', '#ff7ae0'); }
@@ -608,7 +610,7 @@ export function vytvorBeh(ctx) {
               if (narazil && hrac.nesmrtelny === 0) {
                 o.hotovo = true; hrac.srdce--; hrac.nesmrtelny = 1.6; otres = 0.35; SFX.zasah(); ctx.zasah();
                 jiskry.vystrel(new THREE.Vector3(hrac.x, 1, 0), '#ffffff', 14, 5, 0.5);
-                if (hrac.srdce <= 0 && !konecHlasen) { konecHlasen = true; SFX.prohra(); ctx.konec({ vyhra: false, mince, srdce: 0, vzdalenost }); }
+                if (hrac.srdce <= 0 && !konecHlasen) { konecHlasen = true; konecAnim = 'defeat'; SFX.prohra(); ctx.konec({ vyhra: false, mince, srdce: 0, vzdalenost }); }
               } else if (!narazil) o.hotovo = true;
             }
           }
@@ -643,7 +645,7 @@ export function vytvorBeh(ctx) {
     // jen pro zkoušení: co je před hráčem
     ladeni: () => ({ x: hrac.x, y: hrac.y, draha: hrac.draha, srdce: hrac.srdce, vzdalenost, konec: konecHlasen, pred: objekty.filter(o => !o.hotovo && o.z < 0.7 && o.z > -30).map(o => ({ typ: o.typ, x: o.mesh.position.x, z: o.z, jezdi: !!o.jezdi })) }),
     klavesaSim(code) { api.klavesa({ code, preventDefault() {} }); },
-    ukoncit() { if (!konecHlasen) { konecHlasen = true; SFX.prohra(); ctx.konec({ vyhra: false, mince, srdce: hrac.srdce, vzdalenost }); } },
+    ukoncit() { if (!konecHlasen) { konecHlasen = true; konecAnim = 'defeat'; SFX.prohra(); ctx.konec({ vyhra: false, mince, srdce: hrac.srdce, vzdalenost }); } },
   };
   prepniSvet(0, true);
   return api;

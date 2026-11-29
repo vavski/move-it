@@ -391,7 +391,10 @@ export function jezdec(soubor, opt = {}) {
       for (const sd of ['L', 'R']) { otoc('UpperLeg' + sd, SED.UpperLeg); otoc('LowerLeg' + sd, SED.LowerLeg); }
       otoc('UpperArmL', SED.UpperArmL); otoc('UpperArmR', SED.UpperArmR);
     }
-    p.akce.idle.stop();                 // póza zůstane, mixer už kosti nepřepisuje
+    // stop() vrací kosti do výchozí polohy (u kostry KayKit = roztažené ruce, rovné nohy), proto si sed zapamatujeme a vrátíme
+    const sed = []; m.traverse(o => { if (o.isBone) sed.push([o, o.position.clone(), o.quaternion.clone(), o.scale.clone()]); });
+    p.akce.idle.stop();                 // mixer už kosti nepřepisuje
+    for (const [o, ps, qt, sc] of sed) { o.position.copy(ps); o.quaternion.copy(qt); o.scale.copy(sc); }
     // boky posadit na násadu (kus za středem násady)
     g.updateMatrixWorld(true);
     const boky = m.getObjectByName(opt.boky || 'Hips'); if (!boky) return;

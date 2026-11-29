@@ -27,3 +27,8 @@ Výjimka – dobrodruzi od KayKit (29. 11. 2026), licence CC0 1.0 (volné dílo,
 - KayKit_Knight, KayKit_Barbarian, KayKit_Mage, KayKit_Rogue, KayKit_Rogue_Hooded: „KayKit Character Pack : Adventurers 1.0“
   od Kay Lousberg (www.kaylousberg.com), z GitHubu KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0.
 Upraveno: ponechány jen animace Idle, Running_A, Jump_Full_Short, Cheer a Sit_Chair_Pose (gltf-transform).
+
+Výjimka – hrdinové Hero_*.glb (29. 11. 2026): vlastní chibi postavy podle obrázku vygenerovaného pro hru.
+- Hero_KarateBoy, Hero_Ninja, Hero_Pirate, Hero_Viking, Hero_Wizard, Hero_Witch: 3D z obrázku přes TRELLIS (Microsoft, licence MIT).
+- Hero_GoldenKnight: KayKit Knight od Kay Lousberg (CC0), přebarvený na zlato, přidané rohy.
+- Kostra a pohyby u všech: „KayKit Character Pack : Adventurers 1.0“ od Kay Lousberg, CC0.
