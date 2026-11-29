@@ -75,7 +75,7 @@ export function ptak2(o) {
   if (o.sova) {
     hlava.scale.setScalar(1.3); hlava.position.set(0, 0.42, -1.45);
     // obličejový terč: dva světlé ploché kruhy kolem očí
-    for (const sx of [-1, 1]) { const t = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 12), toon(o.terc || '#ffffff')); t.scale.set(1, 1, 0.35); t.position.set(sx * 0.24, 0.5, -1.92); g.add(t); }
+    for (const sx of [-1, 1]) { const t = new THREE.Mesh(new THREE.SphereGeometry(0.21, 16, 12), toon(o.terc || "#ffffff")); t.scale.set(1, 1, 0.35); t.position.set(sx * 0.22, 0.5, -1.93); g.add(t); }
     // ušní chomáčky
     for (const sx of [-1, 1]) { const ch = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.42, 6), toon(o.chomacky || o.kryt)); ch.position.set(sx * 0.33, 1.02, -1.42); ch.rotation.z = -sx * 0.35; g.add(ch); }
   }
@@ -90,8 +90,8 @@ export function ptak2(o) {
   }
   // oči: bělmo, zornice, odlesk — velké a laskavé, u orla s obočím
   for (const sx of [-1, 1]) {
-    // sova: velké oči v terči (duhovka barvy oci, velká černá zornička), ostatní ptáci jako dřív
-    const k = o.sova ? 1.7 : 1, ex = o.sova ? 0.24 : 0.27, ey = o.sova ? 0.5 : 0.45, ez = o.sova ? -2.0 : -1.78;
+    // sova: oči v terči (duhovka barvy oci, černá zornička); 29. 11. zmenšeno z 1,7× — bráchovi přišly moc velké
+    const k = o.sova ? 1.15 : 1, ex = o.sova ? 0.22 : 0.27, ey = o.sova ? 0.5 : 0.45, ez = o.sova ? -2.0 : -1.78;
     const bel = new THREE.Mesh(new THREE.SphereGeometry(0.13 * k, 14, 12), toon(o.sova ? o.oci : '#ffffff')); bel.position.set(sx * ex, ey, ez); g.add(bel);
     const zor = new THREE.Mesh(new THREE.SphereGeometry(0.075 * k, 12, 10), toon(o.sova ? '#140c18' : o.oci || '#1a1020')); zor.position.set(sx * (ex + 0.04), ey + 0.01, ez - 0.1 * k); g.add(zor);
     const odl = new THREE.Mesh(new THREE.SphereGeometry(0.025 * k, 6, 5), new THREE.MeshBasicMaterial({ color: '#ffffff' })); odl.position.set(sx * (ex + 0.06), ey + 0.05 * k, ez - 0.16 * k); odl.userData.bezObrysu = true; g.add(odl);
