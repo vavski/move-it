@@ -689,7 +689,7 @@ const MAV = { prah: 0.35, zaklad: 16, zaKus: 6, navrat: 0.3 };
         const u = Math.sin(cas * 5) * 0.6;
         postava.kridla(stav === 'nahled' ? u : vstup.kridla, cas);
         postava.g.position.copy(hrac.pos).add(new THREE.Vector3(0, Math.sin(cas * 2) * 0.6, 0));
-        postava.g.rotation.set(0, stav === 'nahled' ? cas * 0.6 : 0, 0);
+        postava.g.rotation.set(0, stav === 'nahled' ? Math.PI + Math.sin(cas * 0.9) * 0.55 : 0, 0);   // ve výběru zepředu (29. 11.)
         vstup.vzlet = 0;
       }
       if (stav === 'hra' && api.trenink) {

@@ -478,11 +478,14 @@ export function vytvorBeh(ctx) {
     podHracem.position.set(hrac.x, 0, 0); podHracem.scale.setScalar(k);
     kruhPod.material.opacity = (0.65 + Math.sin(cas * 6) * 0.15) * k;
   }
+  // Ve výběru postav kouká postavička k dítěti a jen se pohupuje ze strany na stranu (29. 11.: když se točila dokola,
+  // začínala zády a obličej byl vidět jen chvilku).
+  const NAHLED_UHEL = () => Math.PI + Math.sin(performance.now() / 1000 * 0.9) * 0.55;
   function animuj(dt, stav) {
     const g = postava.g;
     obnovPodHracem(stav, casHry);
     if (postava.kenney) {   // postava od Kenney.nl: hotové animace místo hýbání nohama v kódu
-      if (stav === 'nahled') { g.position.set(0, 0, 0); g.rotation.set(0, g.rotation.y + dt * 0.9, 0); g.visible = true; }
+      if (stav === 'nahled') { g.position.set(0, 0, 0); g.rotation.set(0, NAHLED_UHEL(), 0); g.visible = true; }
       else { g.rotation.set(0, 0, (DRAHY[hrac.draha] - hrac.x) * -0.13); g.position.set(hrac.x, hrac.y, 0); g.visible = hrac.nesmrtelny > 0 ? Math.floor(hrac.nesmrtelny * 12) % 2 === 0 : true; }
       hrajAnimaci(postava, stav === 'nahled' ? 'idle' : stav !== 'hra' ? 'idle' : hrac.y > 0.05 ? 'jump' : hrac.drep ? 'crouch' : 'sprint', 0.12);
       if (postava.mixer) postava.mixer.update(dt * (stav === 'hra' ? Math.max(1, rychlost / 9) : 1));
@@ -493,7 +496,7 @@ export function vytvorBeh(ctx) {
       }
       return;
     }
-    if (stav === 'nahled') { g.position.set(0, 0, 0); g.rotation.set(0, g.rotation.y + dt * 0.9, 0); g.scale.setScalar(1); g.visible = true; hrac.faze += dt * 5; }
+    if (stav === 'nahled') { g.position.set(0, 0, 0); g.rotation.set(0, NAHLED_UHEL(), 0); g.scale.setScalar(1); g.visible = true; hrac.faze += dt * 5; }
     else {
       g.rotation.y = 0; g.position.set(hrac.x, hrac.y, 0);
       g.rotation.z = (DRAHY[hrac.draha] - hrac.x) * -0.13;

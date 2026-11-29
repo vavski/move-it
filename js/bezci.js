@@ -143,7 +143,37 @@ const GRAD_MODEL = (() => {
   t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t;
 })();
 // po = funkce, která modelu něco přidá (vlasy, zorničky) ještě před změřením výšky; dostane model a THREE.
-export function model(soubor, { vyska = 2.3, otoc = Math.PI, mapa = {}, barvy = {}, toonStyl = true, skok = 0.75, vznasi = 0, po = null, jas = 1 } = {}) {
+// Obličej lidí (29. 11.): původní oči z modelů jsou bílé obdélníčky bez zorniček a dětem připadaly divné
+// (bráchovi se kvůli tomu nelíbil ninja). Schovají se a místo nich dostane postava kulaté tmavé oči s odleskem
+// a malý úsměv, přidělané na kost hlavy, takže se hýbou s ní. pasekOci = pruh kůže kolem očí (ninja má jinak celou hlavu v masce).
+function novyOblicej(m, pasekOci) {
+  const hlava = m.getObjectByName('Head'); let face = null;
+  m.traverse(o => { if (o.isMesh && o.material?.name === 'Face') face = o; });
+  if (!hlava || !face) return;
+  face.geometry.computeBoundingBox(); const b = face.geometry.boundingBox;
+  face.visible = false;
+  const sir = b.max.x - b.min.x, cx = (b.min.x + b.max.x) / 2, cy = (b.min.y + b.max.y) / 2;
+  let z = b.max.z;
+  const o = new THREE.Group();
+  const mat = c => new THREE.MeshToonMaterial({ color: c, gradientMap: GRAD_MODEL });
+  if (pasekOci) {
+    const p = new THREE.Mesh(new THREE.BoxGeometry(sir * 1.5, sir * 0.66, 0.16), mat(pasekOci));
+    p.position.set(cx, cy, z + 0.0); o.add(p); z += 0.085;
+  }
+  const oko = mat('#2a1a14'), lesk = new THREE.MeshBasicMaterial({ color: '#ffffff' });
+  for (const sx of [-1, 1]) {
+    const e = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 14), oko);
+    e.scale.set(sir * 0.12, sir * 0.16, 0.035); e.position.set(cx + sx * sir * 0.29, cy, z + 0.005); o.add(e);
+    const l = new THREE.Mesh(new THREE.SphereGeometry(sir * 0.045, 10, 8), lesk);
+    l.position.set(cx + sx * sir * 0.29 + sir * 0.035, cy + sir * 0.06, z + 0.035); o.add(l);
+  }
+  if (!pasekOci) {
+    const u = new THREE.Mesh(new THREE.TorusGeometry(sir * 0.11, 0.026, 6, 16, Math.PI), oko);
+    u.rotation.z = Math.PI; u.rotation.x = -0.25; u.position.set(cx, cy - sir * 0.32, z + 0.045); o.add(u);
+  }
+  m.add(o); m.updateMatrixWorld(true); hlava.attach(o);
+}
+export function model(soubor, { vyska = 2.3, otoc = Math.PI, mapa = {}, barvy = {}, toonStyl = true, skok = 0.75, vznasi = 0, po = null, jas = 1, pasekOci = null } = {}) {
   const g = new THREE.Group();
   const p = { g, nohy: [], ruce: [], kenney: true, mixer: null, akce: {}, anim: null, vyska };
   (modely[soubor] ??= loader.loadAsync(CESTA_POSTAV + soubor)).then(gltf => {
@@ -166,6 +196,7 @@ export function model(soubor, { vyska = 2.3, otoc = Math.PI, mapa = {}, barvy = 
     });
     // výška a postavení na zem podle skutečné velikosti modelu
     m.updateMatrixWorld(true);
+    novyOblicej(m, pasekOci);
     if (po) { po(m, THREE); m.updateMatrixWorld(true); }
     const box = new THREE.Box3().setFromObject(m), v = box.max.y - box.min.y || 1;
     const obal = new THREE.Group(); obal.add(m);
