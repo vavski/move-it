@@ -22,3 +22,8 @@ Výjimka – letci ze Sketchfabu (27. 11. 2026), licence CC BY 4.0 (https://crea
 - Kolibrik.glb: „LowPoly humming-bird animated“ od alexi.smnd – https://sketchfab.com/3d-models/lowpoly-humming-bird-animated-abc35c5c30fc44c282188c3065a6daf0
 - Netopyr2.glb: „Bat“ od matisosanimation – https://sketchfab.com/3d-models/bat-28af38de4d2c401d809148c7f63a73f9
 Upraveno: velikost a natočení ve hře, materiály převedeny na kreslený (toon) styl.
+
+Výjimka – dobrodruzi od KayKit (29. 11. 2026), licence CC0 1.0 (volné dílo, i komerčně, bez uvádění autora):
+- KayKit_Knight, KayKit_Barbarian, KayKit_Mage, KayKit_Rogue, KayKit_Rogue_Hooded: „KayKit Character Pack : Adventurers 1.0“
+  od Kay Lousberg (www.kaylousberg.com), z GitHubu KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0.
+Upraveno: ponechány jen animace Idle, Running_A, Jump_Full_Short, Cheer a Sit_Chair_Pose (gltf-transform).

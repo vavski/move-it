@@ -15,6 +15,13 @@ function vlasy(barva) {
     m.add(v); m.updateMatrixWorld(true); hlava.attach(v);
   };
 }
+// Dobrodruzi od KayKit (29. 11., Kay Lousberg, CC0): bráchovi se líbili víc než lidé od Quaternia — mají výrazné obličeje
+// a každý svou věc. V modelu je víc zbraní a štítů najednou; v ruce necháme jen jednu, ostatní schováme.
+const KAYKIT_VECI = /Sword|Shield|Axe|Mug|Spellbook|Wand|Staff|Crossbow|Knife|Throwable/;
+const kaykit = nechat => m => m.traverse(o => { if (KAYKIT_VECI.test(o.name) && !nechat.includes(o.name)) o.visible = false; });
+const KAYKIT_RUCE = [];   // na koštěti stačí póza z animace sezení; prázdný seznam = nepoužít posazení pro kostru Quaternia
+const DOBRODRUH = { vyska: 2.4,   // stejně vysocí jako ostatní, ale mohutnější (velká hlava), proto o kousek menší
+  mapa: { sprint: 'Running_A', jump: 'Jump_Full_Short' } };   // dřep: animace úskoku postavu nesnížila, takže se při dřepu přimáčkne k zemi
 // Postava z kódu zvětšená na výšku ostatních (původní dino byl menší než lidé).
 function vetsi(p, k) { const obal = new THREE.Group(); p.g.scale.setScalar(k); obal.add(p.g); p.g = obal; p.vyska *= k; return p; }
 
@@ -123,6 +130,11 @@ export const BEZCI = [
     ['kun', 'Koník', 420, 'Horse', { ...ZVIRE, vyska: 2.4, barvy: { Main: '#b8743a', Main_Dark: '#8a5228', Main_Light: '#f5e2c8', Hair: '#3a2418' } }],
     ['jelen', 'Jelínek', 550, 'Deer', { ...ZVIRE, vyska: 2.4, barvy: { Main: '#d98a48', Main_Light: '#fff1dc', Main_Dark: '#a8602c' } }],
     ['liska', 'Liška', 320, 'Fox', { ...ZVIRE, barvy: { Main: '#ff7a1f', Main_Light: '#ffffff', Black: '#2a2222', Eyes: '#1a1414', Grey: '#3a3434' } }],
+    ['lovkyne', 'Lovkyně', 150, 'KayKit_Rogue', { ...DOBRODRUH, po: kaykit(['Knife']) }],
+    ['rytir2', 'Rytíř', 250, 'KayKit_Knight', { ...DOBRODRUH, po: kaykit(['1H_Sword', 'Round_Shield']) }],
+    ['stin', 'Stín', 350, 'KayKit_Rogue_Hooded', { ...DOBRODRUH, po: kaykit(['Knife']) }],
+    ['barbar', 'Barbar', 450, 'KayKit_Barbarian', { ...DOBRODRUH, po: kaykit(['1H_Axe']) }],
+    ['mag', 'Mág', 600, 'KayKit_Mage', { ...DOBRODRUH, po: kaykit(['1H_Wand']) }],
     ['ninja', 'Ninja', 380, 'Ninja_Male', { ...CLOVEK, pasekOci: '#f3c7a1', barvy: { ...CLOVEK.barvy, Main: '#e0362f', Details: '#ffd23f', Grey: '#3a3a44' } }],
     ['pirat', 'Pirát', 450, 'Pirate_Male', CLOVEK],
     ['viking', 'Viking', 700, 'Viking_Male', CLOVEK],
@@ -253,6 +265,14 @@ export const KOSTATA = [
   { id: 'ko-pirat', jmeno: 'Pirát', cena: 0, vytvor: () => jezdec('Pirate_Male', { barvy: KUZE, pasek: '#2f6bff', stopa: '#7fd8ff' }) },
   { id: 'ko-viking', jmeno: 'Viking', cena: 0, vytvor: () => jezdec('Viking_Male', { barvy: KUZE, nasada: '#5a3a22', pasek: '#c0c6d0', stopa: '#ffffff' }) },
   { id: 'ko-rytir', jmeno: 'Zlatý rytíř', cena: 0, vytvor: () => jezdec('Knight_Golden_Male', { barvy: { ...KUZE, Armor: '#f7b51e', Armor_Dark: '#b8740c', Detail: '#d8323a', Red: '#d8323a' }, nasada: '#c48a00', metla: '#fff1b0', pasek: '#d8323a', stopa: '#ffd23f' }) },
+  // dobrodruzi KayKit (29. 11.): sedí podle vlastní animace sezení (Sit_Chair_Pose)
+  ...[
+    ['ko-rytir2', 'Rytíř', 'KayKit_Knight', ['1H_Sword'], { nasada: '#5a3a22', pasek: '#d8323a', stopa: '#ffffff' }],
+    ['ko-lovkyne', 'Lovkyně', 'KayKit_Rogue', [], { pasek: '#3ddc84', stopa: '#7dffb0' }],
+    ['ko-stin', 'Stín', 'KayKit_Rogue_Hooded', [], { nasada: '#2a2a33', pasek: '#3ddc84', stopa: '#2fd18a' }],
+    ['ko-barbar', 'Barbar', 'KayKit_Barbarian', [], { nasada: '#6a4a2a', pasek: '#c0c6d0', stopa: '#ffb03f' }],
+    ['ko-mag', 'Mág', 'KayKit_Mage', [], { nasada: '#5a3a8a', pasek: '#ffd23f', stopa: '#b06bff' }],
+  ].map(([id, jmeno, soubor, nechat, o]) => ({ id, jmeno, cena: 0, vytvor: () => jezdec(soubor, { ...o, vyska: 2.1, mapa: { idle: 'Sit_Chair_Pose' }, boky: 'hips', poza: KAYKIT_RUCE, po: kaykit(nechat) }) })),
   { id: 'ko-ohnive', jmeno: 'Ohnivé koště', cena: 0, vytvor: () => jezdec('Witch', { barvy: { ...KUZE }, nasada: '#3a1c1c', metla: '#ff7a1a', pasek: '#ffd23f', stopa: '#ff7a1a', ohen: true }) },
 ];
 export const skinPodleId = id => [...BEZCI, ...LETCI, ...KOSTATA].find(s => s.id === id);

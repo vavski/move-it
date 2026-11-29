@@ -24,7 +24,10 @@ import { tn } from './js/i18n.js';
 const q = new URLSearchParams(location.search);
 const ZOOM = +(q.get('zoom') || 1), NAHLED = q.has('nahled'), UHEL = (q.has('uhel') ? +q.get('uhel') : 155) * Math.PI / 180;
 let seznam = q.get('skupina') === 'koste' ? KOSTATA : q.get('skupina') === 'bezci' ? BEZCI : q.get('skupina') === 'vse' ? [...BEZCI, ...LETCI] : LETCI;
-if (q.get('soubory')) { const { model } = await import('./js/bezci.js'); seznam = q.get('soubory').split(',').map(f => ({ id: f, jmeno: f, vytvor: () => model('modely/' + f + '.glb', { vyska: 2.3, barvy: { Skin: '#f3c7a1' } }) })); }   // jen pro výběr nových modelů
+if (q.get('soubory')) { const { model } = await import('./js/bezci.js'); // ?beh=Running_A = jméno animace běhu, ?skryt=regex = schovat části modelu (zbraně, štíty) — pro výběr nových modelů
+  const beh = q.get('beh'), skryt = q.get('skryt') ? new RegExp(q.get('skryt')) : null;
+  const po = skryt ? m => m.traverse(o => { if (skryt.test(o.name)) o.visible = false; }) : null;
+  seznam = q.get('soubory').split(',').map(f => ({ id: f, jmeno: f.split('/').pop(), vytvor: () => model('modely/' + f + '.glb', { vyska: 2.3, barvy: { Skin: '#f3c7a1' }, po, mapa: beh ? { sprint: beh } : {} }) })); }   // jen pro výběr nových modelů
 if (q.get('ids')) { const ids = q.get('ids').split(','); seznam = [...BEZCI, ...LETCI, ...KOSTATA].filter(s => ids.includes(s.id)); }
 const sloupcu = Math.ceil(Math.sqrt(seznam.length * 1.6)), radku = Math.ceil(seznam.length / sloupcu);
 const popisky = document.getElementById('popisky');

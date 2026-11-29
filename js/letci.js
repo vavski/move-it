@@ -375,7 +375,7 @@ export function jezdec(soubor, opt = {}) {
   pasek.rotation.x = Math.PI / 2; pasek.position.z = 1.5; kost.add(pasek);
   obrys(kost, 1.06); stin(kost);
   // vyska = výška postavy ve stoje (stejná u všech jezdců); jen Idle, aby galerie ani hra nepouštěly běh
-  const p = model('modely/' + soubor + '.glb', { vyska: opt.vyska || 2.3, barvy: opt.barvy || {}, po: opt.po || null, pasekOci: opt.pasekOci || null, mapa: { sprint: null, jump: null } });
+  const p = model('modely/' + soubor + '.glb', { vyska: opt.vyska || 2.3, barvy: opt.barvy || {}, po: opt.po || null, pasekOci: opt.pasekOci || null, mapa: { sprint: null, jump: null, ...(opt.mapa || {}) } });
   g.add(p.g);
   g.rotation.order = 'YXZ'; g.scale.setScalar(opt.mer || 2.5);   // jezdec je menší než letci, ať je ve hře dobře vidět (22. 11. zvětšeno z 1.7)
   let sedi = false;
@@ -385,12 +385,16 @@ export function jezdec(soubor, opt = {}) {
     p.akce.idle.play(); p.mixer.update(0);
     const m = p.g.children[0]?.children[0]; if (!m) return;
     const otoc = (jm, [x, y, z]) => { const b = m.getObjectByName(jm); if (b) b.quaternion.multiply(q.setFromEuler(e.set(x, y, z))); };
-    for (const sd of ['L', 'R']) { otoc('UpperLeg' + sd, SED.UpperLeg); otoc('LowerLeg' + sd, SED.LowerLeg); }
-    otoc('UpperArmL', SED.UpperArmL); otoc('UpperArmR', SED.UpperArmR);
+    // opt.poza = vlastní posazení pro jinou kostru (dobrodruzi KayKit mají kosti jinak pojmenované a natočené)
+    if (opt.poza) for (const [jm, uhly] of opt.poza) otoc(jm, uhly);
+    else {
+      for (const sd of ['L', 'R']) { otoc('UpperLeg' + sd, SED.UpperLeg); otoc('LowerLeg' + sd, SED.LowerLeg); }
+      otoc('UpperArmL', SED.UpperArmL); otoc('UpperArmR', SED.UpperArmR);
+    }
     p.akce.idle.stop();                 // póza zůstane, mixer už kosti nepřepisuje
     // boky posadit na násadu (kus za středem násady)
     g.updateMatrixWorld(true);
-    const boky = m.getObjectByName('Hips'); if (!boky) return;
+    const boky = m.getObjectByName(opt.boky || 'Hips'); if (!boky) return;
     g.worldToLocal(boky.getWorldPosition(v));
     p.g.position.set(-v.x, 0.06 - v.y, 0.15 - v.z);
     sedi = true;

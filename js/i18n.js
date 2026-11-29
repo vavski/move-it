@@ -123,6 +123,7 @@ const JMENA_EN = {
   'Anička': 'Annie', 'Tomík': 'Tommy', 'Bára': 'Bella', 'Kuba': 'Jake', 'Stavař': 'Builder', 'Voják': 'Soldier',
   'Pirát': 'Pirate', 'Zombík': 'Zombie', 'Plecháč': 'Tin Bot', 'Rytíř': 'Knight', 'Ufoň': 'Alien',
   'Karatista': 'Karate Boy', 'Karatistka': 'Karate Girl', 'Modrásek': 'Blue Hero', 'Pejsek': 'Doggo', 'Husky': 'Husky', 'Alpaka': 'Alpaca', 'Kravička': 'Moo Cow', 'Koník': 'Pony', 'Jelínek': 'Little Deer', 'Slepice': 'Chicken',
+  'Lovkyně': 'Huntress', 'Rytíř': 'Knight', 'Stín': 'Shadow', 'Barbar': 'Barbarian', 'Mág': 'Mage',
   'Liška': 'Fox', 'Ninja': 'Ninja', 'Zombík': 'Zombie', 'Viking': 'Viking', 'Čaroděj': 'Wizard', 'Čarodějnice': 'Witch',
   'Zlatý rytíř': 'Golden Knight', 'Mech Stan': 'Mech Stan', 'Mech Mike': 'Mech Mike',
   'Holoubek': 'Pigeon', 'Včelka': 'Bee', 'Duch': 'Ghost', 'Pterodaktyl': 'Pterodactyl', 'Dráček': 'Little Dragon', 'Ohnivý drak': 'Fire Dragon',
