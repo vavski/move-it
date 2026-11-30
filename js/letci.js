@@ -375,7 +375,7 @@ export function jezdec(soubor, opt = {}) {
   pasek.rotation.x = Math.PI / 2; pasek.position.z = 1.5; kost.add(pasek);
   obrys(kost, 1.06); stin(kost);
   // vyska = výška postavy ve stoje (stejná u všech jezdců); jen Idle, aby galerie ani hra nepouštěly běh
-  const p = model('modely/' + soubor + '.glb', { vyska: opt.vyska || 2.3, barvy: opt.barvy || {}, po: opt.po || null, pasekOci: opt.pasekOci || null, mapa: { sprint: null, jump: null, ...(opt.mapa || {}) } });
+  const p = model('modely/' + soubor + '.glb', { vyska: opt.vyska || 2.3, barvy: opt.barvy || {}, po: opt.po || null, pasekOci: opt.pasekOci || null, jas: opt.jas || 1, mapa: { sprint: null, jump: null, ...(opt.mapa || {}) } });
   g.add(p.g);
   g.rotation.order = 'YXZ'; g.scale.setScalar(opt.mer || 2.5);   // jezdec je menší než letci, ať je ve hře dobře vidět (22. 11. zvětšeno z 1.7)
   let sedi = false;

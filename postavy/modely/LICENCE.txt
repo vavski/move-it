@@ -29,6 +29,5 @@ Výjimka – dobrodruzi od KayKit (29. 11. 2026), licence CC0 1.0 (volné dílo,
 Upraveno: ponechány jen animace Idle, Running_A, Jump_Full_Short, Cheer a Sit_Chair_Pose (gltf-transform).
 
 Výjimka – hrdinové Hero_*.glb (29. 11. 2026): vlastní chibi postavy podle obrázku vygenerovaného pro hru.
-- Hero_KarateBoy, Hero_Ninja, Hero_Pirate, Hero_Viking, Hero_Wizard, Hero_Witch: 3D z obrázku přes TRELLIS (Microsoft, licence MIT).
-- Hero_GoldenKnight: KayKit Knight od Kay Lousberg (CC0), přebarvený na zlato, přidané rohy.
+- Všech 8 (Hero_KarateBoy, Hero_KarateGirl, Hero_Ninja, Hero_Pirate, Hero_Viking, Hero_Wizard, Hero_Witch, Hero_GoldenKnight): 3D z obrázku přes TRELLIS (Microsoft, licence MIT).
 - Kostra a pohyby u všech: „KayKit Character Pack : Adventurers 1.0“ od Kay Lousberg, CC0.
