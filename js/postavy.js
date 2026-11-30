@@ -5,7 +5,7 @@ import { model } from './bezci.js';
 const VYSKA = 2.6;   // výška všech lidí a robotů
 // Hrdinové (29. 11.): vlastní chibi postavy podle obrázku (3D z obrázku přes TRELLIS),
 // kostra a pohyby z KayKit Adventurers (CC0), klipy Idle/Run/Jump/Crouch/Cheer/Defeat/Hit/Sit/Wave
-const HRDINA = { vyska: 2.4, mapa: { crouch: 'Crouch', cheer: 'Cheer', defeat: 'Defeat', hit: 'Hit', wave: 'Wave' } };
+const HRDINA = { vyska: 2.4, jas: 1.1, zare: 0.35, mapa: { crouch: 'Crouch', cheer: 'Cheer', defeat: 'Defeat', hit: 'Hit', wave: 'Wave' } };
 const CLOVEK = { vyska: VYSKA, mapa: { crouch: 'Roll' }, barvy: { Skin: '#f3c7a1' } };
 const ZVIRE = { vyska: 2.1, mapa: { sprint: 'Gallop', jump: 'Gallop_Jump' } };
 // Karatista je holohlavý a zezadu splýval s hnědou cestou → černé vlasy přidělané na kost hlavy.
@@ -143,7 +143,7 @@ export const BEZCI = [
     ['viking', 'Viking', 700, 'Hero_Viking', HRDINA],
     ['carodej', 'Čaroděj', 1000, 'Hero_Wizard', HRDINA],
     ['carodejnice', 'Čarodějnice', 1100, 'Hero_Witch', HRDINA],
-    ['rytir', 'Zlatý rytíř', 1200, 'Hero_GoldenKnight', { ...HRDINA, jas: 1.3 }],   // zlatá z 3D je do oliva, zesvětlit
+    ['rytir', 'Zlatý rytíř', 1200, 'Hero_GoldenKnight', { ...HRDINA, jas: 1.2 }],   // zlatá z 3D je do oliva, zesvětlit
     // Yeti (23. 11.): vlastní postava – obrázek a 3D model z 3D AI Studia, kostra a pohyby z Mixama
     ['yeti', 'Yeti', 900, 'Yeti', { vyska: 2.6, jas: 1.35, mapa: { crouch: 'Crouch' } }],
     ['para', 'Parasaurus', 1300, 'Parasaurolophus', { vyska: 2.5, barvy: { Green: '#f08a2c', LightGreen: '#ffd38a', LightYellow: '#fff0c8', Red: '#c2331e' } }],
@@ -259,7 +259,7 @@ export const LETCI = [
 // Jezdci na koštěti: lidé z běhu posazení na koště z kódu. Liší se postavou, barvou koštěte a stopou.
 // Režim Koště je BETA (22. 11.), proto jsou všichni jezdci zdarma.
 const KUZE = { Skin: '#f3c7a1' };
-const HRDINA_KOSTE = { vyska: 2.1, mapa: { idle: 'Sit' }, poza: [], boky: 'hips' };   // hrdinové mají kostru KayKit: sedí podle klipu Sit jako dobrodruzi
+const HRDINA_KOSTE = { vyska: 2.1, jas: 1.1, zare: 0.35, mapa: { idle: 'Sit' }, poza: [], boky: 'hips' };   // hrdinové mají kostru KayKit: sedí podle klipu Sit jako dobrodruzi
 export const KOSTATA = [
   { id: 'ko-carodejnice', jmeno: 'Čarodějnice', cena: 0, vytvor: () => jezdec('Hero_Witch', { ...HRDINA_KOSTE, stopa: '#b06bff' }) },
   { id: 'ko-karate', jmeno: 'Karatista', cena: 0, vytvor: () => jezdec('Hero_KarateBoy', { ...HRDINA_KOSTE, metla: '#ffd23f', pasek: '#2f6bff' }) },
@@ -268,7 +268,7 @@ export const KOSTATA = [
   { id: 'ko-ninja', jmeno: 'Ninja', cena: 0, vytvor: () => jezdec('Hero_Ninja', { ...HRDINA_KOSTE, nasada: '#2a2a33', metla: '#e0362f', pasek: '#ffd23f', stopa: '#ff4d5e' }) },
   { id: 'ko-pirat', jmeno: 'Pirát', cena: 0, vytvor: () => jezdec('Hero_Pirate', { ...HRDINA_KOSTE, pasek: '#2f6bff', stopa: '#7fd8ff' }) },
   { id: 'ko-viking', jmeno: 'Viking', cena: 0, vytvor: () => jezdec('Hero_Viking', { ...HRDINA_KOSTE, nasada: '#5a3a22', pasek: '#c0c6d0', stopa: '#ffffff' }) },
-  { id: 'ko-rytir', jmeno: 'Zlatý rytíř', cena: 0, vytvor: () => jezdec('Hero_GoldenKnight', { ...HRDINA_KOSTE, jas: 1.3, nasada: '#c48a00', metla: '#fff1b0', pasek: '#d8323a', stopa: '#ffd23f' }) },
+  { id: 'ko-rytir', jmeno: 'Zlatý rytíř', cena: 0, vytvor: () => jezdec('Hero_GoldenKnight', { ...HRDINA_KOSTE, jas: 1.2, nasada: '#c48a00', metla: '#fff1b0', pasek: '#d8323a', stopa: '#ffd23f' }) },
   // dobrodruzi KayKit (29. 11.): sedí podle vlastní animace sezení (Sit_Chair_Pose)
   ...[
     ['ko-rytir2', 'Rytíř', 'KayKit_Knight', ['1H_Sword'], { nasada: '#5a3a22', pasek: '#d8323a', stopa: '#ffffff' }],

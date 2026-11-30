@@ -173,7 +173,7 @@ function novyOblicej(m, pasekOci) {
   }
   m.add(o); m.updateMatrixWorld(true); hlava.attach(o);
 }
-export function model(soubor, { vyska = 2.3, otoc = Math.PI, mapa = {}, barvy = {}, toonStyl = true, skok = 0.75, vznasi = 0, po = null, jas = 1, pasekOci = null } = {}) {
+export function model(soubor, { vyska = 2.3, otoc = Math.PI, mapa = {}, barvy = {}, toonStyl = true, skok = 0.75, vznasi = 0, po = null, jas = 1, zare = 0, pasekOci = null } = {}) {
   const g = new THREE.Group();
   const p = { g, nohy: [], ruce: [], kenney: true, mixer: null, akce: {}, anim: null, vyska };
   (modely[soubor] ??= loader.loadAsync(CESTA_POSTAV + soubor)).then(gltf => {
@@ -187,6 +187,8 @@ export function model(soubor, { vyska = 2.3, otoc = Math.PI, mapa = {}, barvy = 
         if (!toonStyl) n.color.set(barva);
         if (jas !== 1) n.color.multiplyScalar(jas);   // zesvětlení modelů s barvami v obrázku (slepice)
         n.name = mt.name; if (mt.map) n.map = mt.map;
+        // záře = textura svítí sama trochu do stínu (hrdinové z 3D z obrázku mají tmavé, zašlé barvy)
+        if (zare && mt.map) { n.emissive = new THREE.Color('#ffffff'); n.emissiveMap = mt.map; n.emissiveIntensity = zare; }
         // oči a obličej leží těsně na hlavě; bez posunu z dálky problikávaly
         if (/face|eye/i.test(mt.name)) { n.polygonOffset = true; n.polygonOffsetFactor = -2; n.polygonOffsetUnits = -2; }
         return n;
