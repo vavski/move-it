@@ -431,7 +431,8 @@ export function vytvorBeh(ctx) {
   const PRAH = { draha: 0.7, drahaZpet: 0.38, skok: 0.3, skokZpet: 0.13, drep: 0.5, drepZpet: 0.32 };
   function analyzuj(L) {
     const ok = i => L[i] && (L[i].visibility ?? 1) > 0.4;
-    P.videt = ok(11) && ok(12);
+    const rameno = i => L[i] && (L[i].visibility ?? 1) > 0.25;   // ramena bývají zakrytá vlasy — stačí menší jistota
+    P.videt = rameno(11) && rameno(12);
     if (!P.videt) return false;
     const mx = 1 - (L[11].x + L[12].x) / 2, my = (L[11].y + L[12].y) / 2, sw = Math.max(0.04, Math.abs(L[11].x - L[12].x));
     const vrsek = ok(0) ? L[0].y : my - sw * 0.8;

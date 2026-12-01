@@ -419,7 +419,9 @@ export const kamera = {
     const vision = await FilesetResolver.forVisionTasks(new URL('vendor/mediapipe/wasm', document.baseURI).href);
     landmarker = await PoseLandmarker.createFromOptions(vision, {
       baseOptions: { modelAssetPath: new URL('vendor/model/pose_landmarker_lite.task', document.baseURI).href, delegate: 'GPU' },
-      runningMode: 'VIDEO', numPoses: 1
+      // Tolerantnější rozpoznání (1. 12.): s výchozí přísností 0,5 hra některé lidi nepoznala vůbec
+      // (vlasy přes ramena, tmavé oblečení, protisvětlo) — psala „nevidím tě“, i když stáli v obraze.
+      runningMode: 'VIDEO', numPoses: 1, minPoseDetectionConfidence: 0.3, minPosePresenceConfidence: 0.3, minTrackingConfidence: 0.3
     });
     this.zapnuta = true;
   },
@@ -485,7 +487,8 @@ vyberKamery.onchange = () => spustStream(vyberKamery.value).catch(() => { naplnV
 export const ruce = { t: 0, obe: false, jedna: false };
 export function zpracujRuce(L, dt) {
   const ok = i => L && L[i] && (L[i].visibility ?? 1) > 0.4;
-  if (!ok(11) || !ok(12)) { ruce.t = 0; ruce.obe = ruce.jedna = false; return; }
+  const rameno = i => L && L[i] && (L[i].visibility ?? 1) > 0.25;
+  if (!rameno(11) || !rameno(12)) { ruce.t = 0; ruce.obe = ruce.jedna = false; return; }
   const my = (L[11].y + L[12].y) / 2, sw = Math.abs(L[11].x - L[12].x);
   const vrsek = ok(0) ? L[0].y : my - sw * 0.8;
   const l = ok(15) && L[15].y < vrsek, p = ok(16) && L[16].y < vrsek;

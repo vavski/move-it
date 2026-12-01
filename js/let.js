@@ -393,10 +393,11 @@ const MAV = { prah: 0.35, zaklad: 16, zaKus: 6, navrat: 0.3 };
   // Hra si během odpočtu zapamatuje, kde má ruce (každé dítě je drží jinak), a počítá jen malé posuny od toho místa:
   // násada doleva/doprava (nebo náklon těla) = zatáčka, násada kousek nahoru/dolů = stoupá/klesá.
   // Jedna ruka pustí násadu a zvedne se nad hlavu jako hůlka = kouzlo. Nic se nedrží nad hlavou, ruce se neunaví.
+  const rameno = (L, i) => L[i] && (L[i].visibility ?? 1) > 0.25;   // ramena bývají zakrytá vlasy — stačí menší jistota
   const kz = { kal: false, y0: -1, x0: 0, hulka: false };
   function analyzujKoste(L, dt) {
     const ok = i => L[i] && (L[i].visibility ?? 1) > 0.3;
-    poza.videt = ok(11) && ok(12);
+    poza.videt = rameno(L, 11) && rameno(L, 12);
     if (!poza.videt) { vstup.smer = 0; return; }
     const sw = Math.max(0.05, Math.abs(L[11].x - L[12].x));
     const ramenaX = 1 - (L[11].x + L[12].x) / 2, ramenaY = (L[11].y + L[12].y) / 2;
@@ -433,7 +434,7 @@ const MAV = { prah: 0.35, zaklad: 16, zaKus: 6, navrat: 0.3 };
   function analyzuj(L, dt) {
     if (KOSTE) return analyzujKoste(L, dt);
     const ok = i => L[i] && (L[i].visibility ?? 1) > 0.3;
-    poza.videt = ok(11) && ok(12);
+    poza.videt = rameno(L, 11) && rameno(L, 12);
     if (!poza.videt) { vstup.plachti = true; vstup.strmhlav = false; return; }
     const sw = Math.max(0.05, Math.abs(L[11].x - L[12].x));
     const ruka = (s, e, w) => ok(w) ? (L[s].y - L[w].y) / sw : ok(e) ? (L[s].y - L[e].y) / sw * 1.8 : null;
@@ -731,14 +732,18 @@ const MAV = { prah: 0.35, zaklad: 16, zaKus: 6, navrat: 0.3 };
         hrac.rychlost += ((level.rychlost || 30) * (KLIDNY() ? 0.85 : 1) - hrac.rychlost) * dt * (hrac.turbo > 0 ? 0.05 : 0.45);
         hrac.rychlost = Math.min(62, hrac.rychlost);
         hrac.naklon += (vstup.naklon - hrac.naklon) * Math.min(1, dt * (rezim === 'kamera' ? 6 : 2.5));   // kamera: rychlejší odezva (dřív 2,5 = zpoždění ~0,4 s)
-        hrac.yaw -= hrac.naklon * 1.1 * dt;
+        // Zatáčení do stran (1. 12.): dřív náklon stáčel jen 1,1 rad/s a pomoc ke kruhu ho stáčela zpátky skoro stejně
+        // silně — dítě se naklánělo a pták letěl dál rovně. Teď zatáčí rychleji, při náklonu navíc rovnou uhne
+        // do strany (hned vidět reakci) a pomoc ke kruhu ustoupí, dokud hráč sám zatáčí.
+        hrac.yaw -= hrac.naklon * 1.6 * dt;
+        const ridi = Math.min(1, Math.abs(hrac.naklon) * 1.6);
         // jemná pomoc k dalšímu kruhu (děti)
         const cilK = level.typ === 'volny' ? null : kruhy[dalsiKruh];
         if (cilK) {
           const d = cilK.mesh.position.clone().sub(hrac.pos);
           let rozdil = Math.atan2(-d.x, -d.z) - hrac.yaw; rozdil = Math.atan2(Math.sin(rozdil), Math.cos(rozdil));
           const pomoc = KLIDNY() ? Math.min(1, level.pomoc + 0.35) : level.pomoc;
-          if (Math.abs(rozdil) < 1.2) hrac.yaw += rozdil * 1.2 * pomoc * dt;
+          if (Math.abs(rozdil) < 1.2) hrac.yaw += rozdil * 1.2 * pomoc * (1 - ridi) * dt;
           if (Math.abs(rozdil) > 1.6) hrac.yaw += Math.sign(rozdil) * 0.6 * dt;   // když letí úplně jinam, stočí ho zpátky
           // výškový magnet: u blížícího se kruhu ho jemně přitáhne do jeho výšky
           const vzd = Math.hypot(d.x, d.z);
@@ -756,6 +761,7 @@ const MAV = { prah: 0.35, zaklad: 16, zaKus: 6, navrat: 0.3 };
         }
         const f = dopredu();
         hrac.pos.addScaledVector(f, hrac.rychlost * dt); hrac.pos.y += hrac.vy * dt;
+        hrac.pos.addScaledVector(new THREE.Vector3(-f.z, 0, f.x), hrac.naklon * 12 * dt);   // úkrok do strany podle náklonu
         if (level.vitr) {
           vitrZmena -= dt;
           if (vitrZmena <= 0) { vitrSmer = -vitrSmer; vitrZmena = nahoda(6, 9); ctx.banner(vitrSmer > 0 ? '💨 ➜' : '⬅ 💨', '#ffffff'); }
