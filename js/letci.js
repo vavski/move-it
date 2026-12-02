@@ -346,11 +346,54 @@ export function vazka2(o = {}) {
 // ---- létající postavy s hotovou animací (Quaternius, CC0) ----
 // Křídla se nehýbou podle rukou kloub po kloubu, ale animace zrychlí, když dítě mává, a zpomalí, když plachtí.
 import { model, hrajAnimaci } from './bezci.js';
+// opt.kosti (2. 12.): křídla řídí ruce hráče jako u letců z kódu, všichni letci pak mávají stejně.
+//   { L: ['Wing1L', …], R: […] } = začátky jmen kostí křídla od ramene ke špičce,
+//   vahy = kolik se který kloub ohne (rameno 1, další méně), sila/nula = rozsah a klidová poloha, bzuk = rychlé kmitání (hmyz, kolibřík).
+// Osa ohybu se spočítá sama: kolmo na směr křídla a svislici, takže kladný úhel zvedá křídlo nahoru na obou stranách.
+// Hotová animace modelu dál hýbe tělem (dech, ocas, uši), kosti křídel ale každý snímek přepíšeme.
+function kostiKridel(p, k) {
+  const vahy = k.vahy || [1, 0.45, 0.3, 0.2], up = new THREE.Vector3(0, 1, 0);
+  const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), a = new THREE.Vector3(), b = new THREE.Vector3();
+  const najdi = jm => { let n = null; p.g.traverse(o => { if (!n && o.isBone && o.name.startsWith(jm)) n = o; }); return n; };
+  p.g.updateMatrixWorld(true);
+  const gInv = p.g.getWorldQuaternion(new THREE.Quaternion()).invert(), gQ = gInv.clone().invert();
+  const klouby = [], zamcene = [];
+  for (const strana of ['L', 'R']) {
+    const retez = (k[strana] || []).map(najdi).filter(Boolean);
+    // rameno nad křídlem hotová animace taky hýbe (drak: křídlo se celé propadalo) → držet ho v klidu
+    const rameno = retez[0]?.parent;
+    if (rameno?.isBone && /shoulder|clavicle/i.test(rameno.name)) zamcene.push([rameno, rameno.quaternion.clone()]);
+    retez.forEach((kost, i) => {
+      const dalsi = retez[i + 1] || kost.children.find(c => c.isBone); if (!dalsi) return;
+      kost.getWorldPosition(a); dalsi.getWorldPosition(b);
+      const smer = b.sub(a).applyQuaternion(gInv).normalize();          // směr křídla v prostoru postavy
+      const osa = new THREE.Vector3().crossVectors(smer, up);
+      if (osa.lengthSq() < 1e-6) return;
+      osa.normalize().applyQuaternion(gQ).applyQuaternion(kost.parent.getWorldQuaternion(qa).invert());   // do prostoru rodičovské kosti
+      klouby.push({ kost, osa, klid: kost.quaternion.clone(), v: vahy[i] ?? 0.2, faze: strana === 'L' ? 0 : 0.3 });
+    });
+  }
+  return (u, cas) => {
+    for (const [kost, q] of zamcene) kost.quaternion.copy(q);
+    for (const j of klouby) {
+      const uhel = (u * (k.sila ?? 1) + (k.nula ?? 0)) * j.v + (k.bzuk ? Math.sin(cas * 45 + j.faze) * k.bzuk * j.v : 0);
+      j.kost.quaternion.copy(j.klid).premultiply(qb.setFromAxisAngle(j.osa, uhel));
+    }
+    return klouby.length;
+  };
+}
 export function letecModel(soubor, opt = {}) {
   const p = model('modely/' + soubor + '.glb', { vyska: 2.4, mapa: { idle: 'Flying_Idle', sprint: 'Fast_Flying', jump: null }, ...opt });
-  let posledni = null, predU = 0, mavani = 0;
+  let posledni = null, predU = 0, mavani = 0, ridKridla = null;
   p.kridla = (u, cas = 0) => {
     const dt = posledni === null ? 0 : Math.min(0.1, Math.max(0, cas - posledni)); posledni = cas;
+    if (opt.kosti && p.mixer) {
+      ridKridla ??= kostiKridel(p, opt.kosti);
+      hrajAnimaci(p, 'idle', 0.25);
+      p.mixer.update(dt);
+      p.ridiKostmi = ridKridla(u, cas);   // počet řízených kloubů (0 = model kosti nemá, jen pro kontrolu)
+      return;
+    }
     mavani = Math.max(mavani * Math.exp(-dt * 3), Math.min(3, Math.abs(u - predU) / Math.max(dt, 0.001) * 0.4)); predU = u;
     hrajAnimaci(p, mavani > 0.6 ? 'sprint' : 'idle', 0.25);
     if (p.mixer) p.mixer.update(dt * (0.7 + Math.min(1.5, mavani * 0.5)));

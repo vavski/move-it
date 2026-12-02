@@ -105,6 +105,12 @@
   #zvuk { position:fixed; right:14px; bottom:14px; width:52px; height:52px; font-size:24px; background:var(--panel); border-radius:50%; z-index:5; }
   body.veHre #celaObr { display:none; }
   #celaObr { position:fixed; right:74px; bottom:14px; width:52px; height:52px; font-size:26px; background:var(--panel); border-radius:50%; z-index:5; line-height:1; }
+  /* telefon na výšku (2. 12.): mřížka levelů zakrývala postavičku → levely v jedné posuvné řadě nahoře jako na šířku */
+  @media (max-width:700px) and (orientation:portrait) {
+    .levelySeznam { display:flex !important; width:100%; overflow-x:auto; gap:6px; margin-top:10px; padding-bottom:4px; scrollbar-width:thin; }
+    .lvl { flex:0 0 92px; min-height:0; padding:3px 4px 4px; border-width:2px; }
+    .lvl .ikonaLvl { font-size:19px; } .lvl .jm { font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .lvl .hv { font-size:13px; } .lvl .cislo { font-size:13px !important; top:2px; left:6px; }
+  }
   /* nízká obrazovka (telefon na šířku, zrcadlení na televizi): levely v jedné řadě nahoře, panely v rozích dole,
      uprostřed zůstane vidět postavička */
   @media (max-height:520px) and (orientation:landscape) {

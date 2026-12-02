@@ -51,8 +51,9 @@ function smycka(t) {
     renderer.setClearColor(i % 2 ? '#8fd0ff' : '#7cc4ff');
     // ?nahled=1 = pevná kamera pro všechny stejně (je vidět skutečná velikost), ?uhel=180 = zezadu jako ve hře
     o.p.g.rotation.y = NAHLED ? UHEL : cas * 0.6 + (o.letec ? Math.PI * 0.75 : Math.PI * 0.85);
-    if (o.letec) o.p.kridla(Math.sin(cas * 3.2) * 0.9, cas);
-    if (o.p.mixer) { if (!o.p.anim && o.p.akce.sprint) { o.p.akce.sprint.play(); o.p.anim = 'sprint'; } o.p.mixer.update(1 / 60); }
+    // ?u=0.8 = křídla zastavená v dané poloze (−0,9 střemhlav, 0 plachtění, 1,1 ruce nahoře)
+    if (o.letec) o.p.kridla(q.has('u') ? +q.get('u') : Math.sin(cas * 3.2) * 0.9, cas);
+    if (o.p.mixer && !o.letec) { if (!o.p.anim && o.p.akce.sprint) { o.p.akce.sprint.play(); o.p.anim = 'sprint'; } o.p.mixer.update(1 / 60); }
     o.cam.aspect = w / h; o.cam.updateProjectionMatrix();
     if (NAHLED) {
       if (o.letec) { o.cam.position.set(3.5 / ZOOM, 6 / ZOOM, 19 / ZOOM); o.cam.lookAt(0, 0.4, 0); }

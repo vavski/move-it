@@ -465,6 +465,12 @@ function smycka(cas) {
       mereni.cas = mereni.n = 0;
     }
   } else mereni.cas = mereni.n = 0;
+  // telefon na výšku ve výběru levelu: spodní karty zakrývají střed obrazovky → obraz posunout nahoru, ať je postavička vidět celá
+  const posun = stav === 'levely' && innerHeight > innerWidth && innerWidth <= 700 ? Math.round(innerHeight * 0.17) : 0;
+  const v = api.camera.view, ted = v && v.enabled ? v.offsetY : 0;
+  if (ted !== posun || (posun && v.fullHeight !== innerHeight)) {
+    if (posun) api.camera.setViewOffset(innerWidth, innerHeight, 0, posun, innerWidth, innerHeight); else api.camera.clearViewOffset();
+  }
   renderer.render(api.scene, api.camera);
   if (nahravani.bezi) {
     const h = stav === 'hra' ? api.hud() : null;
