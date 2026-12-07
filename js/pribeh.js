@@ -1,6 +1,7 @@
 // Příběh běhu „Závod kolem světa“ (6. 12. 2026): mapa světa se zastávkami, scény s Mo a Liškou, háček na další kapitolu.
 // Mo závod pořádá (proto sám neběží), všechny postavy jsou závodníci, Liška Šibalka podvádí zkratkami.
-// Na konci se s hráčem skamarádí (7. 12.): kapitola 2 = společný závod domů, Liška běží s hráčem.
+// Konec kapitoly 1 (7. 12.): Liška prohraje a chce odvetu. Skamarádí se až úplně na konci příběhu (scéna 'finale',
+// zatím se nehraje — přijde na konec kapitoly 2).
 // Kapitola 1 = prvních 5 levelů běhu. Kapitola 2 je zatím jen na mapě zamčená; tlačítko „odemknout“ nic neprodává,
 // jen měří zájem rodičů (GoatCounter) — viz main.js.
 import { t, tn } from './i18n.js';
@@ -59,7 +60,15 @@ export const SCENY = {
     { t: 1.5, text: 'story.z4b', mo: 'krci-ramena' },
     { t: 3.6, text: 'story.z4c', mo: 'skok-ruce-nahoru', akce: 'start' },
   ] },
-  cil: { delka: 10, kroky: [
+  // konec kapitoly 1: hráč vyhraje poctivě, Liška prohraje a chce odvetu
+  cil: { delka: 8.6, kroky: [
+    { t: 0, text: 'story.c1', mo: 'ukazuje-na-divaka' },
+    { t: 1.8, text: 'story.c2', mo: 'oslava-konfety', akce: 'oslava' },
+    { t: 4.0, text: 'story.c3r', mo: 'krci-ramena' },
+    { t: 6.2, text: 'story.c4r', mo: 'ukazuje-na-divaka' },
+  ] },
+  // úplný konec příběhu (po kapitole 2): Liška se omluví a skamarádí
+  finale: { delka: 10, kroky: [
     { t: 0, text: 'story.c1', mo: 'ukazuje-na-divaka' },
     { t: 1.8, text: 'story.c2', mo: 'oslava-konfety', akce: 'oslava' },
     { t: 4.0, text: 'story.c3', mo: 'palec-nahoru' },

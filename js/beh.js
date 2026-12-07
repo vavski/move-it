@@ -20,13 +20,17 @@ export const SVETY = [
 // typy = jaké řady překážek se losují, hustota < 1 = řady blíž u sebe, navod = pohyb, který se v levelu naučí s panáčkem.
 const T_VSE = ['blok1', 'blok1', 'blok2', 'nizkyVse', 'nizkyVse', 'vysokyVse', 'vysokyVse', 'nizky1', 'vysoky1', 'mince', 'mix'];
 const ZB = { hustota: 1, gravitace: 31, jezdi: 0, dvojita: 0, tma: 0, navod: [], lehke: ['mince', 'blok1'] };
+// bez 'mix' (dvě různé překážky v jedné řadě) — to byl ve 4. levelu největší zabiják
+const T_STREDNI = ['blok1', 'blok1', 'blok2', 'nizkyVse', 'nizkyVse', 'vysokyVse', 'vysokyVse', 'nizky1', 'vysoky1', 'mince', 'mince'];
 export const LEVELY = [
   // 1. level hned naučí všechny čtyři pohyby (doleva/doprava, skok, dřep), ale pomalu a s velkými mezerami
   { ...ZB, jmeno: 'Kanada', svet: 0, cil: 300, rychlost: [9, 11], typy: ['mince', 'blok1', 'blok1', 'blok2', 'nizkyVse', 'nizky1', 'vysokyVse', 'vysoky1'], hustota: 1.25, navod: ['krok', 'skok', 'drep'] },
   { ...ZB, jmeno: 'Sahara', svet: 1, cil: 380, rychlost: [10, 12.5], hustota: 1.1, typy: ['mince', 'blok1', 'blok2', 'nizkyVse', 'nizky1', 'vysokyVse', 'vysoky1'] },
   { ...ZB, jmeno: 'Alpy', svet: 2, cil: 450, rychlost: [10, 13], hustota: 1.05, typy: ['mince', 'blok1', 'blok2', 'nizkyVse', 'nizky1', 'vysokyVse', 'vysokyVse', 'vysoky1', 'mix'] },
-  { ...ZB, jmeno: 'Havaj', svet: 3, cil: 550, rychlost: [11, 14], typy: T_VSE },
-  { ...ZB, jmeno: 'Měsíc', svet: 4, cil: 600, rychlost: [11, 14.5], typy: T_VSE, gravitace: 16 },
+  // 7. 12. zlehčeno podle statistik (4. 12.: ve 4. levelu 5 výher / 16 proher — skok obtížnosti oproti Alpám byl moc velký):
+  // kratší trať, pomalejší, víc místa mezi řadami a bez řad „mix“. Dřív: Havaj 550 m [11, 14] T_VSE, Měsíc 600 m [11, 14.5] T_VSE.
+  { ...ZB, jmeno: 'Havaj', svet: 3, cil: 470, rychlost: [10, 13], hustota: 1.1, typy: T_STREDNI },
+  { ...ZB, jmeno: 'Měsíc', svet: 4, cil: 520, rychlost: [10.5, 13.5], hustota: 1.05, typy: T_STREDNI, gravitace: 16 },
   { ...ZB, jmeno: 'Les', svet: 6, cil: 650, rychlost: [11.5, 15.5], typy: [...T_VSE, 'jezdi', 'jezdi', 'jezdi'] },
   { ...ZB, jmeno: 'Noc', svet: 5, cil: 700, rychlost: [12, 16], typy: [...T_VSE, 'jezdi'], tma: 55 },
   { ...ZB, jmeno: 'Písečná bouře', svet: 1, cil: 750, rychlost: [12.5, 16.5], typy: T_VSE, dvojita: 0.45, hustota: 0.9, tma: 110 },   // tma = písečný opar
@@ -668,7 +672,9 @@ export function vytvorBeh(ctx) {
     } else if (s.typ === 'lumpar') {
       posuv = lumparna(s, t, g, L, lg, dt);
     } else {
-      // cíl na Měsíci: hráč proběhne branou, otočí se a slaví, Liška doběhne druhá a omluví se
+      // cíl na Měsíci: hráč proběhne branou, otočí se a slaví, Liška doběhne druhá.
+      // druh 'odveta' (konec kapitoly 1): Liška zadupe a chce odvetu; 'kamaradi' (úplný konec): omluví se a slaví spolu
+      const kamaradi = s.druh === 'kamaradi';
       const PRED = [new THREE.Vector3(1.6, 2.3, 8.6), new THREE.Vector3(-0.3, 1.5, -0.5)];   // za cílovou branou, ať je v záběru
       g.position.set(0, 0, 0);
       const brana = s.brana;
@@ -684,9 +690,14 @@ export function vytvorBeh(ctx) {
           hrajAnimaci(postava, ak.cheer ? 'cheer' : 'idle', 0.25);
           if (!ak.cheer) g.position.y = Math.abs(Math.sin((t - 1.6) * 5)) * 0.45;   // postavy bez oslavy aspoň poskakují
         } else if (t < 6.2) {
-          // Liška se omlouvá: hráč se k ní otočí a zamává (= „jasně, poběž se mnou“)
+          // kamarádky: Liška se omlouvá, hráč zamává (= „jasně, poběž se mnou“); odveta: hráč se na ni jen podívá
           g.rotation.set(0, natoc(g, lg.position.x, lg.position.z), 0);
-          hrajAnimaci(postava, ak.wave ? 'wave' : 'idle', 0.25);
+          hrajAnimaci(postava, kamaradi && ak.wave ? 'wave' : 'idle', 0.25);
+        } else if (!kamaradi) {
+          // odveta: hráč se otočí k divákům a slaví dál, Liška se uraženě otočí bokem
+          g.rotation.set(0, natoc(g, PRED[0].x, PRED[0].z), 0);
+          hrajAnimaci(postava, ak.cheer ? 'cheer' : 'idle', 0.25);
+          if (!ak.cheer) g.position.y = Math.abs(Math.sin((t - 6.2) * 5)) * 0.45;
         } else {
           // kamarádky: obě čelem k divákům, dvakrát společně vyskočí, mezi nimi jiskry
           g.rotation.set(0, natoc(g, PRED[0].x, PRED[0].z), 0);
@@ -703,7 +714,9 @@ export function vytvorBeh(ctx) {
         const k = Math.min(1, (t - 2.4) / 1.4);
         lg.position.set(-2.6, 0, 14 - 14.4 * k);
         if (k < 1) { lg.rotation.set(0, 0, 0); hrajAnimaci(L, 'sprint', 0.1); }
-        else { lg.rotation.set(0, natoc(lg, g.position.x, g.position.z), 0); hrajAnimaci(L, 'idle', 0.2); }
+        else { lg.rotation.set(0, natoc(lg, g.position.x, g.position.z), 0); hrajAnimaci(L, !kamaradi && t > 4.4 && t < 5.2 ? 'jump' : 'idle', 0.2); }   // odveta: vztekle zadupe
+      } else if (!kamaradi) {
+        lg.rotation.set(0, -Math.PI / 2 - 0.3, 0); hrajAnimaci(L, 'idle', 0.2);   // uraženě se otočí bokem
       } else {
         const k = plynule((t - 6.2) / 0.4);
         lg.position.set(-2.6 + 0.4 * k, 0, -0.4 + 0.8 * k);

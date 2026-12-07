@@ -75,7 +75,9 @@ function naLevely(rz = rezimHry) {
   $('levelyNadpis').textContent = t(r.nazev);
   const seznam = $('levelySeznam'); seznam.innerHTML = '';
   const hv = ulozene.hvezdy[rz] || [];
-  r.levely.forEach((lv, i) => {
+  // běh: jen levely kapitoly 1 (zbytek přijde s kapitolou 2), vždy popořadě — další se odemkne až po výhře předchozího
+  const levely = rz === 'beh' ? r.levely.slice(0, ZASTAVKY.length) : r.levely;
+  levely.forEach((lv, i) => {
     const b = document.createElement('button'); b.className = 'lvl';
     const odemceno = i < ulozene.odemceno[rz];
     b.disabled = !odemceno;
@@ -262,9 +264,10 @@ function spustScenu(typ, zastavka = null) {
   stav = 'scena'; rezimHry = 'beh'; pribehovy = true;
   scena = { typ, zastavka, t: 0, i: -1, sc: SCENY[typ] };
   if (zastavka !== null) { const z = ZASTAVKY[zastavka]; beh.zacniScenu('lumpar', ulozene.vybrany.beh, LV_BEH[z.level].svet, z.lumparna); }
-  else beh.zacniScenu(typ, ulozene.vybrany.beh, typ === 'cil' ? 4 : 0);
+  else if (typ === 'start') beh.zacniScenu('start', ulozene.vybrany.beh, 0);
+  else beh.zacniScenu('cil', ulozene.vybrany.beh, 4, typ === 'finale' ? 'kamaradi' : 'odveta');   // finale = úplný konec příběhu
   ukaz('scena'); $('scenaText').textContent = '';
-  hrajHudbu(typ === 'cil' ? 'vyhra' : 'beh');
+  hrajHudbu(typ === 'cil' || typ === 'finale' ? 'vyhra' : 'beh');
   pribehUdalost('scena-' + typ);
 }
 function aktualizujScenu(dt) {
@@ -291,7 +294,8 @@ function konecSceny() {
     pribehovy = true; spustLevel(ZASTAVKY[zi].level).then(() => { if (stav === 'scena') naMapu(); });
   }
   else if (typ === 'start') { pribeh().start = true; uloz(); pribehovy = true; spustLevel(ZASTAVKY[0].level).then(() => { if (stav === 'scena') naMapu(); }); }   // kamera nešla → zpět na mapu
-  else { pribeh().cil = true; pridejLisku(); uloz(); naMapu(null, { karta: ZASTAVKY.length - 1, potom: ukazHacek }); }
+  else if (typ === 'finale') { pridejLisku(); uloz(); naMapu(); }   // Liška se k postavám přidá až na úplném konci příběhu
+  else { pribeh().cil = true; uloz(); naMapu(null, { karta: ZASTAVKY.length - 1, potom: ukazHacek }); }
 }
 $('scenaPreskoc').onclick = () => { SFX.klik(); konecSceny(); };
 // ---- háček a rodičovská brána: tlačítko nic neprodává, jen měří zájem ----
@@ -406,7 +410,7 @@ function konecHry(v) {
     : (levelIndex < 0 ? t('res.flyEndless', { k: v.kruhy }) : t('res.fly', { k: v.kruhy, n: lv.kruhu }) + (v.vyhra ? '' : t('res.flyNeed', { n: lv.potreba })));
   $('vysMince').textContent = v.mince;
   $('vysRekord').textContent = rekordText;
-  let dalsiOk = levelIndex >= 0 && v.vyhra && levelIndex + 1 < r.levely.length;
+  let dalsiOk = levelIndex >= 0 && v.vyhra && levelIndex + 1 < (rezimHry === 'beh' ? ZASTAVKY.length : r.levely.length);
   dalsiAkce = null;
   $('btnDalsi').textContent = t('res.next');
   $('btnNaLevely').textContent = t(pribehovy ? 'story.toMap' : 'res.levels');
