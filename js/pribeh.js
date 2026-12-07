@@ -1,5 +1,6 @@
 // Příběh běhu „Závod kolem světa“ (6. 12. 2026): mapa světa se zastávkami, scény s Mo a Liškou, háček na další kapitolu.
 // Mo závod pořádá (proto sám neběží), všechny postavy jsou závodníci, Liška Šibalka podvádí zkratkami.
+// Na konci se s hráčem skamarádí (7. 12.): kapitola 2 = společný závod domů, Liška běží s hráčem.
 // Kapitola 1 = prvních 5 levelů běhu. Kapitola 2 je zatím jen na mapě zamčená; tlačítko „odemknout“ nic neprodává,
 // jen měří zájem rodičů (GoatCounter) — viz main.js.
 import { t, tn } from './i18n.js';
@@ -58,11 +59,12 @@ export const SCENY = {
     { t: 1.5, text: 'story.z4b', mo: 'krci-ramena' },
     { t: 3.6, text: 'story.z4c', mo: 'skok-ruce-nahoru', akce: 'start' },
   ] },
-  cil: { delka: 8.6, kroky: [
+  cil: { delka: 10, kroky: [
     { t: 0, text: 'story.c1', mo: 'ukazuje-na-divaka' },
     { t: 1.8, text: 'story.c2', mo: 'oslava-konfety', akce: 'oslava' },
     { t: 4.0, text: 'story.c3', mo: 'palec-nahoru' },
     { t: 6.2, text: 'story.c4', mo: 'skok-ruce-nahoru', akce: 'liska' },
+    { t: 7.9, text: 'story.c5', mo: 'oslava-konfety', akce: 'oslava' },
   ] },
 };
 

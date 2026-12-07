@@ -678,18 +678,38 @@ export function vytvorBeh(ctx) {
         camera.position.copy(ZA_HRACEM[0]); camera.lookAt(ZA_HRACEM[1]);
       } else {
         kameraMezi(ZA_HRACEM, PRED, (t - 1.6) / 1.2);
-        g.rotation.set(0, natoc(g, PRED[0].x, PRED[0].z), 0);
         const ak = postava.akce;
-        hrajAnimaci(postava, t > 5.6 && ak.wave ? 'wave' : ak.cheer ? 'cheer' : 'idle', 0.25);
-        if (!ak.cheer && t < 5.6) g.position.y = Math.abs(Math.sin((t - 1.6) * 5)) * 0.45;   // postavy bez oslavy aspoň poskakují
+        if (t < 4.2) {
+          g.rotation.set(0, natoc(g, PRED[0].x, PRED[0].z), 0);
+          hrajAnimaci(postava, ak.cheer ? 'cheer' : 'idle', 0.25);
+          if (!ak.cheer) g.position.y = Math.abs(Math.sin((t - 1.6) * 5)) * 0.45;   // postavy bez oslavy aspoň poskakují
+        } else if (t < 6.2) {
+          // Liška se omlouvá: hráč se k ní otočí a zamává (= „jasně, poběž se mnou“)
+          g.rotation.set(0, natoc(g, lg.position.x, lg.position.z), 0);
+          hrajAnimaci(postava, ak.wave ? 'wave' : 'idle', 0.25);
+        } else {
+          // kamarádky: obě čelem k divákům, dvakrát společně vyskočí, mezi nimi jiskry
+          g.rotation.set(0, natoc(g, PRED[0].x, PRED[0].z), 0);
+          const skok = (t > 6.3 && t < 7.1) || (t > 7.9 && t < 8.7);
+          hrajAnimaci(postava, skok && ak.jump ? 'jump' : ak.cheer ? 'cheer' : 'idle', 0.12);
+          if (!ak.jump && skok) g.position.y = Math.sin(((t > 7.9 ? t - 7.9 : t - 6.3) / 0.8) * Math.PI) * 0.7;
+          if (t > 6.35 && !s.jiskra1) { s.jiskra1 = true; jiskry.vystrel(new THREE.Vector3(-1.1, 1.7, 0.2), '#ff5ad8', 30, 5, 1.0); }
+          if (t > 7.95 && !s.jiskra2) { s.jiskra2 = true; jiskry.vystrel(new THREE.Vector3(-1.1, 1.9, 0.2), '#ffd23f', 40, 6, 1.1); }
+        }
       }
-      // Liška doběhne druhá levým pruhem (kamera je vpravo, takže hráče nezakryje)
-      if (t < 2.4) lg.position.set(-2, 0, 30);
-      else {
+      // Liška doběhne druhá levým pruhem (kamera je vpravo, takže hráče nezakryje), omluví se a přitočí se k hráči
+      if (t < 2.4) lg.position.set(-2.6, 0, 30);
+      else if (t < 6.2) {
         const k = Math.min(1, (t - 2.4) / 1.4);
-        lg.position.set(-2, 0, 14 - 14.4 * k);
+        lg.position.set(-2.6, 0, 14 - 14.4 * k);
         if (k < 1) { lg.rotation.set(0, 0, 0); hrajAnimaci(L, 'sprint', 0.1); }
-        else { lg.rotation.set(0, natoc(lg, g.position.x, g.position.z), 0); hrajAnimaci(L, t > 6.2 && t < 7 ? 'jump' : 'idle', 0.2); }
+        else { lg.rotation.set(0, natoc(lg, g.position.x, g.position.z), 0); hrajAnimaci(L, 'idle', 0.2); }
+      } else {
+        const k = plynule((t - 6.2) / 0.4);
+        lg.position.set(-2.6 + 0.4 * k, 0, -0.4 + 0.8 * k);
+        lg.rotation.set(0, natoc(lg, PRED[0].x, PRED[0].z), 0);
+        const skok = (t > 6.3 && t < 7.1) || (t > 7.9 && t < 8.7);
+        hrajAnimaci(L, skok ? 'jump' : 'idle', 0.12);
       }
     }
     // cesta a okolí ubíhají, když se běží
