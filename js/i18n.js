@@ -1,6 +1,7 @@
 // Jednoduchý překlad hry: angličtina (výchozí), čeština a v nastavení němčina, španělština, francouzština.
 // Volba se pamatuje v localStorage; bez volby podle jazyka prohlížeče. Statické texty mají v HTML data-i18n="klíč".
 import { DALSI_SLOVNIK, DALSI_JMENA } from './i18n-dalsi.js';
+import { PRIBEH_SLOVNIK } from './i18n-pribeh.js';
 const KLIC = 'moveit-jazyk';
 export const JAZYKY = { en: 'English', cs: 'Čeština', de: 'Deutsch', es: 'Español', fr: 'Français' };
 
@@ -107,10 +108,11 @@ const SLOVNIK = {
   },
   ...DALSI_SLOVNIK,
 };
+for (const j in PRIBEH_SLOVNIK) Object.assign(SLOVNIK[j], PRIBEH_SLOVNIK[j]);   // texty příběhu běhu
 
 // Jména levelů, světů a postaviček (v kódu jsou česky) → angličtina.
 const JMENA_EN = {
-  'Šumava': 'Forest', 'Sahara': 'Sahara', 'Alpy': 'Alps', 'Sopka': 'Volcano', 'Měsíc': 'Moon',
+  'Kanada': 'Canada', 'Sahara': 'Sahara', 'Alpy': 'Alps', 'Havaj': 'Hawaii', 'Měsíc': 'Moon',
   'Nekonečný běh': 'Endless Run',
   'Les': 'Woods', 'Noc': 'Night', 'Písečná bouře': 'Sandstorm', 'Ledovec': 'Glacier', 'Finále': 'Finale',
   'Údolí': 'Valley', 'Jezera': 'Lakes', 'Kaňon': 'Canyon', 'Jeskyně': 'Cave', 'Překážky': 'Obstacles', 'Sloupy': 'Pillars',

@@ -34,7 +34,7 @@ if (zapnuto) {
 }
 
 function posli(u) { try { window.goatcounter && window.goatcounter.count(u); } catch {} }
-function udalost(path, title = path) {
+export function udalost(path, title = path) {
   const u = { path: sPrefixem(path), title, event: true };
   if (!zapnuto) { console.debug('[stats vypnuté]', u.path); return; }
   if (nacteno) posli(u); else fronta.push(u);

@@ -22,10 +22,10 @@ const T_VSE = ['blok1', 'blok1', 'blok2', 'nizkyVse', 'nizkyVse', 'vysokyVse', '
 const ZB = { hustota: 1, gravitace: 31, jezdi: 0, dvojita: 0, tma: 0, navod: [], lehke: ['mince', 'blok1'] };
 export const LEVELY = [
   // 1. level hned naučí všechny čtyři pohyby (doleva/doprava, skok, dřep), ale pomalu a s velkými mezerami
-  { ...ZB, jmeno: 'Šumava', svet: 0, cil: 300, rychlost: [9, 11], typy: ['mince', 'blok1', 'blok1', 'blok2', 'nizkyVse', 'nizky1', 'vysokyVse', 'vysoky1'], hustota: 1.25, navod: ['krok', 'skok', 'drep'] },
+  { ...ZB, jmeno: 'Kanada', svet: 0, cil: 300, rychlost: [9, 11], typy: ['mince', 'blok1', 'blok1', 'blok2', 'nizkyVse', 'nizky1', 'vysokyVse', 'vysoky1'], hustota: 1.25, navod: ['krok', 'skok', 'drep'] },
   { ...ZB, jmeno: 'Sahara', svet: 1, cil: 380, rychlost: [10, 12.5], hustota: 1.1, typy: ['mince', 'blok1', 'blok2', 'nizkyVse', 'nizky1', 'vysokyVse', 'vysoky1'] },
   { ...ZB, jmeno: 'Alpy', svet: 2, cil: 450, rychlost: [10, 13], hustota: 1.05, typy: ['mince', 'blok1', 'blok2', 'nizkyVse', 'nizky1', 'vysokyVse', 'vysokyVse', 'vysoky1', 'mix'] },
-  { ...ZB, jmeno: 'Sopka', svet: 3, cil: 550, rychlost: [11, 14], typy: T_VSE },
+  { ...ZB, jmeno: 'Havaj', svet: 3, cil: 550, rychlost: [11, 14], typy: T_VSE },
   { ...ZB, jmeno: 'Měsíc', svet: 4, cil: 600, rychlost: [11, 14.5], typy: T_VSE, gravitace: 16 },
   { ...ZB, jmeno: 'Les', svet: 6, cil: 650, rychlost: [11.5, 15.5], typy: [...T_VSE, 'jezdi', 'jezdi', 'jezdi'] },
   { ...ZB, jmeno: 'Noc', svet: 5, cil: 700, rychlost: [12, 16], typy: [...T_VSE, 'jezdi'], tma: 55 },
@@ -517,8 +517,226 @@ export function vytvorBeh(ctx) {
     if (postava.kridla) postava.kridla.forEach((k, i) => k.rotation.z = (i ? -1 : 1) * (vz ? Math.sin(hrac.faze * 2) * 0.6 : 0.15 + Math.sin(hrac.faze * 0.5) * 0.08));
   }
 
+  // ---- příběhové scény (6. 12.): start Závodu kolem světa a cíl na Měsíci, hráčova postava + Liška ----
+  // Čas scény počítá main.js (bubliny Mo); tady se jen hýbou postavy, cesta a kamera.
+  let scena = null;
+  const _kam = new THREE.Vector3(), _cilK = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3();
+  const plynule = k => k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k);
+  // natočí postavu čelem k bodu (modely koukají při rotation.y = 0 dopředu po cestě, tj. k −z)
+  const natoc = (g, x, z) => Math.atan2(-(x - g.position.x), -(z - g.position.z));
+  const ZA_HRACEM = [new THREE.Vector3(0, 3.6, 6.6), new THREE.Vector3(0, 1.3, -6)];
+  function kameraMezi(od, kam, k) {
+    k = plynule(k);
+    _kam.lerpVectors(od[0], kam[0], k); _cilK.lerpVectors(od[1], kam[1], k);
+    camera.position.copy(_kam); camera.lookAt(_cilK);
+  }
+  // ---- lumpárny Lišky před levely 2–5 (7. 12.): krátká scéna, pak level začne ----
+  // druh: 'pisek' (Sahara, hrabe písek na hráče), 'koule' (Alpy, koulovačka), 'lava' (Havaj, přeskočí lávu),
+  // 'raketa' (Měsíc, uletí raketou). Časy bublin Mo jsou v pribeh.js (SCENY.z1–z4), délka 5,4 s.
+  const LUMP_KAM = [new THREE.Vector3(3.4, 2.4, 5.6), new THREE.Vector3(0.2, 1.0, -2.2)];
+  const LUMP_SIROKO = [new THREE.Vector3(6, 4.6, 10), new THREE.Vector3(0, 1.2, -3)];
+  const mat = c => new THREE.MeshLambertMaterial({ color: c });
+  function rekvizity(druh) {
+    const r = [];
+    if (druh === 'koule') for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 10), mat('#ffffff')); m.visible = false; m.userData.t0 = 1.4 + i * 0.6; r.push(m); }
+    if (druh === 'lava') {
+      const pas = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.5), new THREE.MeshBasicMaterial({ color: '#ff5a14' }));
+      pas.rotation.x = -Math.PI / 2; pas.position.set(0, 0.04, -3.4);
+      const zar = new THREE.Mesh(new THREE.PlaneGeometry(9, 0.5), new THREE.MeshBasicMaterial({ color: '#ffd23f' }));
+      zar.rotation.x = -Math.PI / 2; zar.position.set(0, 0.05, -3.4);
+      r.push(pas, zar);
+    }
+    if (druh === 'raketa') {
+      const g = new THREE.Group();
+      const telo = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.5, 2.2, 18), mat('#f4f4f8')); telo.position.y = 1.5;
+      const spicka = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.9, 18), mat('#e23b3b')); spicka.position.y = 3.05;
+      const okno = new THREE.Mesh(new THREE.CircleGeometry(0.2, 16), mat('#4fb6f0')); okno.position.set(0, 1.9, 0.47);
+      g.add(telo, spicka, okno);
+      for (let i = 0; i < 3; i++) {
+        const k = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.7, 0.55), mat('#e23b3b'));
+        const u = i * Math.PI * 2 / 3; k.position.set(Math.sin(u) * 0.5, 0.65, Math.cos(u) * 0.5); k.rotation.y = u; g.add(k);
+      }
+      const plamen = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1.1, 14), new THREE.MeshBasicMaterial({ color: '#ff9a1f' }));
+      plamen.rotation.x = Math.PI; plamen.position.y = -0.1; plamen.visible = false; g.add(plamen);
+      g.userData.plamen = plamen; g.position.set(2.4, 0, -5.2);
+      r.push(g);
+    }
+    for (const m of r) scene.add(m);
+    return r;
+  }
+  function lumparna(s, t, g, L, lg, dt) {
+    const d = s.druh, ak = postava.akce, R = s.rekvizity;
+    let posuv = 0;
+    g.position.set(-1.15, 0, 0);
+    const blizko = d === 'lava' || d === 'raketa';   // Liška začíná vedle hráče, jinak čeká kus před ním
+    if (t < 1.3) {
+      // Liška se ukáže a drze poskočí, hráč se na ni podívá
+      if (blizko) lg.position.set(1.15, 0, 0); else lg.position.set(1.3, 0, -4.5);
+      g.rotation.set(0, natoc(g, lg.position.x, lg.position.z), 0);
+      lg.rotation.set(0, natoc(lg, g.position.x, g.position.z), 0);
+      hrajAnimaci(postava, 'idle', 0.2);
+      hrajAnimaci(L, t > 0.6 && t < 1.25 ? 'jump' : 'idle', 0.15);
+      kameraMezi(LUMP_SIROKO, LUMP_KAM, t / 1.2);
+      return 0;
+    }
+    if (t < 3.6) {
+      camera.position.copy(LUMP_KAM[0]); camera.lookAt(LUMP_KAM[1]);
+      if (d === 'pisek') {
+        // otočí se zády a hrabe: písek letí na hráče
+        lg.rotation.set(0, 0, 0); hrajAnimaci(L, 'sprint', 0.1);
+        s.dalsiPisek = (s.dalsiPisek ?? 0) - dt;
+        if (s.dalsiPisek <= 0) { jiskry.vystrel(new THREE.Vector3(lg.position.x - 0.4, 0.4, lg.position.z + 0.8), '#c98a3a', 24, 5.5, 0.8); s.dalsiPisek = 0.18; }
+        hrajAnimaci(postava, t > 1.9 && ak.hit ? 'hit' : 'idle', 0.15);
+      } else if (d === 'koule') {
+        lg.rotation.set(0, natoc(lg, g.position.x, g.position.z), 0);
+        hrajAnimaci(L, 'idle', 0.1);
+        let hod = 0;
+        for (const m of R) {
+          const k = (t - m.userData.t0) / 0.6;
+          if (k > -0.15 && k < 0) hod = 1;
+          if (k < 0 || m.userData.hotovo) continue;
+          if (k >= 1) { m.userData.hotovo = true; m.visible = false; jiskry.vystrel(m.position, '#ffffff', 16, 4, 0.5); continue; }
+          m.visible = true;
+          m.position.set(lg.position.x + (g.position.x - lg.position.x) * k, 1.1 + Math.sin(k * Math.PI) * 1.6, lg.position.z + (0.2 - lg.position.z) * k);
+        }
+        lg.position.y = hod * 0.35;   // při hodu poskočí
+        hrajAnimaci(postava, t > 1.8 ? (ak.crouch ? 'crouch' : ak.hit ? 'hit' : 'idle') : 'idle', 0.12);
+      } else if (d === 'lava') {
+        // vyrazí dopředu, ladně přeskočí lávu a za ní se otočí a vyplázne jazyk
+        const k = Math.min(1, (t - 1.3) / 1.5), z = -8.5 * k;
+        lg.position.set(1.15, Math.max(0, Math.sin(Math.min(1, Math.max(0, (z + 2.2) / -2.4)) * Math.PI) * 1.3), z);
+        if (k < 1) { lg.rotation.set(0, 0, 0); hrajAnimaci(L, lg.position.y > 0.1 ? 'jump' : 'sprint', 0.1); }
+        else { lg.rotation.set(0, natoc(lg, g.position.x, g.position.z), 0); hrajAnimaci(L, t > 3.0 && t < 3.5 ? 'jump' : 'idle', 0.15); }
+        s.dalsiPisek = (s.dalsiPisek ?? 0) - dt;
+        if (s.dalsiPisek <= 0) { jiskry.vystrel(new THREE.Vector3((Math.random() - 0.5) * 6, 0.2, -3.4), '#ff8a1f', 6, 2.5, 0.5); s.dalsiPisek = 0.15; }
+        g.rotation.set(0, natoc(g, lg.position.x, lg.position.z), 0);
+        hrajAnimaci(postava, 'idle', 0.2);
+      } else if (d === 'raketa') {
+        // doběhne k raketě, zmizí v ní a raketa odstartuje
+        const raketa = R[0], k = Math.min(1, (t - 1.3) / 0.9);
+        if (k < 1) {
+          lg.visible = true; lg.position.set(1.15 + (raketa.position.x - 1.15) * k, 0, -4.4 * k);
+          lg.rotation.set(0, natoc(lg, raketa.position.x, raketa.position.z), 0); hrajAnimaci(L, 'sprint', 0.1);
+        } else lg.visible = false;
+        const start = t - 2.5;
+        if (start > 0) {
+          raketa.userData.plamen.visible = true; raketa.userData.plamen.scale.y = 0.8 + Math.random() * 0.6;
+          raketa.position.y = start * start * 3.2; raketa.position.x = 2.4 + Math.sin(start * 30) * 0.03 * Math.max(0, 1 - start);
+          s.dalsiPisek = (s.dalsiPisek ?? 0) - dt;
+          if (s.dalsiPisek <= 0) { jiskry.vystrel(new THREE.Vector3(raketa.position.x, raketa.position.y, raketa.position.z), '#ffb03f', 10, 3, 0.5); s.dalsiPisek = 0.08; }
+        }
+        g.rotation.set(0, natoc(g, raketa.position.x, raketa.position.z), 0);
+        hrajAnimaci(postava, start > 0.4 && ak.defeat ? 'defeat' : 'idle', 0.2);
+      }
+      return 0;
+    }
+    // MOVE IT! — Liška zdrhá po trati, hráč za ní, kamera za hráče
+    const k = Math.min(1, (t - 3.6) / 1.8);
+    if (!s.utek) s.utek = lg.position.clone();
+    if (d !== 'raketa') { lg.visible = true; lg.position.set(s.utek.x, 0, s.utek.z - k * 24); lg.rotation.set(0, 0, 0); hrajAnimaci(L, 'sprint', 0.1); }
+    else { R[0].position.y += dt * 14; R[0].userData.plamen.visible = true; }
+    g.rotation.set(0, 0, 0); hrajAnimaci(postava, 'sprint', 0.15);
+    posuv = 9 * plynule(k);
+    kameraMezi(LUMP_KAM, ZA_HRACEM, (t - 3.6) / 1.4);
+    return posuv;
+  }
+  function aktualizujScenu(dt) {
+    const s = scena, t = (s.t += dt), g = postava.g, L = s.liska, lg = L.g;
+    let posuv = 0;
+    if (s.typ === 'start') {
+      const BLIZKO = [new THREE.Vector3(2.4, 1.75, 4.6), new THREE.Vector3(0, 1.15, -0.4)];
+      const SIROKO = [new THREE.Vector3(5.5, 4.2, 9), new THREE.Vector3(0, 1.2, -2)];
+      g.position.set(-1.15, 0, 0);
+      if (t < 5.6) {
+        lg.position.set(1.15, 0, 0);
+        const kCamere = t < 4.6;
+        g.rotation.set(0, kCamere ? natoc(g, BLIZKO[0].x, BLIZKO[0].z) : 0, 0);
+        // Liška se nejdřív podívá na kameru, pak se ušklíbne na hráče a poskočí, pak se otočí po trati
+        lg.rotation.set(0, t > 2.8 && t < 4.6 ? natoc(lg, g.position.x, g.position.z) : kCamere ? natoc(lg, BLIZKO[0].x, BLIZKO[0].z) : 0, 0);
+        hrajAnimaci(postava, t < 2.8 && postava.akce.wave ? 'wave' : 'idle', 0.2);
+        hrajAnimaci(L, t > 3.1 && t < 3.9 ? 'jump' : 'idle', 0.15);
+        kameraMezi(SIROKO, BLIZKO, t / 1.6);
+      } else {
+        // MOVE IT! — Liška vystřelí a uteče bokem zkratkou, hráč se rozběhne, kamera se vrátí za něj
+        const k = Math.min(1, (t - 5.6) / 2);
+        lg.position.set(1.15 + k * k * 8, 0, -k * 26); lg.rotation.set(0, -0.32, 0);
+        g.rotation.set(0, 0, 0);
+        hrajAnimaci(L, 'sprint', 0.1); hrajAnimaci(postava, 'sprint', 0.15);
+        posuv = 9 * plynule(k);
+        kameraMezi(BLIZKO, ZA_HRACEM, (t - 5.6) / 1.6);
+      }
+    } else if (s.typ === 'lumpar') {
+      posuv = lumparna(s, t, g, L, lg, dt);
+    } else {
+      // cíl na Měsíci: hráč proběhne branou, otočí se a slaví, Liška doběhne druhá a omluví se
+      const PRED = [new THREE.Vector3(1.6, 2.3, 8.6), new THREE.Vector3(-0.3, 1.5, -0.5)];   // za cílovou branou, ať je v záběru
+      g.position.set(0, 0, 0);
+      const brana = s.brana;
+      brana.position.z = Math.min(1.4, -14 + 10 * t);
+      if (t < 1.6) {
+        posuv = 10; g.rotation.set(0, 0, 0); hrajAnimaci(postava, 'sprint', 0.1);
+        camera.position.copy(ZA_HRACEM[0]); camera.lookAt(ZA_HRACEM[1]);
+      } else {
+        kameraMezi(ZA_HRACEM, PRED, (t - 1.6) / 1.2);
+        g.rotation.set(0, natoc(g, PRED[0].x, PRED[0].z), 0);
+        const ak = postava.akce;
+        hrajAnimaci(postava, t > 5.6 && ak.wave ? 'wave' : ak.cheer ? 'cheer' : 'idle', 0.25);
+        if (!ak.cheer && t < 5.6) g.position.y = Math.abs(Math.sin((t - 1.6) * 5)) * 0.45;   // postavy bez oslavy aspoň poskakují
+      }
+      // Liška doběhne druhá levým pruhem (kamera je vpravo, takže hráče nezakryje)
+      if (t < 2.4) lg.position.set(-2, 0, 30);
+      else {
+        const k = Math.min(1, (t - 2.4) / 1.4);
+        lg.position.set(-2, 0, 14 - 14.4 * k);
+        if (k < 1) { lg.rotation.set(0, 0, 0); hrajAnimaci(L, 'sprint', 0.1); }
+        else { lg.rotation.set(0, natoc(lg, g.position.x, g.position.z), 0); hrajAnimaci(L, t > 6.2 && t < 7 ? 'jump' : 'idle', 0.2); }
+      }
+    }
+    // cesta a okolí ubíhají, když se běží
+    cestaTex.offset.y += posuv * dt / 10;
+    dalsiDekorace -= posuv * dt;
+    for (let i = dekorace.length - 1; i >= 0; i--) { const d = dekorace[i]; d.position.z += posuv * dt; if (d.position.z > 10) { scene.remove(d); dekorace.splice(i, 1); } }
+    if (dalsiDekorace <= 0) { pridejDekoraci(-140); dalsiDekorace = 3.2; }
+    if (postava.mixer) postava.mixer.update(dt); else { hrac.faze += dt * (posuv ? 12 : 3); }
+    if (L.mixer) L.mixer.update(dt);
+    if (!postava.kenney) {   // dino z kódu: nožičky
+      const sn = Math.sin(hrac.faze); postava.nohy[0].rotation.x = posuv ? sn * 0.9 : 0; postava.nohy[1].rotation.x = posuv ? -sn * 0.9 : 0;
+    }
+    podHracem.visible = false;
+    const k = Math.min(1, dt * 2.5);
+    nebe.prechod(svet.nahore, svet.dole, k); zemMat.color.lerp(cil.zem, k); scene.fog.color.lerp(cil.mlha, k);
+    camera.fov = 58; camera.updateProjectionMatrix();
+    nebe.mesh.position.copy(camera.position);
+    slunce.position.set(g.position.x + 7, 14, 6); slunce.target.position.set(0, 0, -4);
+    jiskry.aktualizuj(dt, posuv * dt);
+  }
+
   const api = {
     scene, camera, P, PRAH, analyzuj, dokonciKalibraci, pocty, trenink: false,
+    // typ 'start' | 'cil'; svet = index prostředí (start v Kanadě, cíl na Měsíci)
+    // typ 'lumpar' = lumpárna Lišky před levelem, druh viz lumparna()
+    zacniScenu(typ, idPostavy, svetI, druh = null) {
+      api.konecSceny();
+      for (const o of objekty) scene.remove(o.mesh); objekty.length = 0;
+      jiskry.skryj();
+      Object.assign(hrac, { draha: 1, x: 0, y: 0, vy: 0, drep: false, drepKlavesa: 0, nesmrtelny: 0 });
+      rychlost = 0; konecAnim = null;
+      api.nastavPostavu(idPostavy); postava.g.scale.setScalar(1); postava.g.visible = true;
+      prepniSvet(svetI, true); scene.fog.near = 45; scene.fog.far = 150; vycistiDekorace();
+      const liska = (BEZCI.find(b => b.id === 'liska') || BEZCI[0]).vytvor();
+      scene.add(liska.g);
+      scena = { typ, druh, t: 0, liska, brana: null, rekvizity: typ === 'lumpar' ? rekvizity(druh) : [] };
+      if (typ === 'cil') { pridej('brana', 1, -14); scena.brana = objekty[objekty.length - 1].mesh; }
+    },
+    konecSceny() {
+      if (!scena) return;
+      scene.remove(scena.liska.g);
+      for (const m of scena.rekvizity) scene.remove(m);
+      for (const o of objekty) scene.remove(o.mesh); objekty.length = 0;
+      scena = null; podHracem.visible = true;
+    },
+    // konfety ze hvězd kolem hráče (oslava v cíli)
+    ohnostroj() { jiskry.vystrel(new THREE.Vector3(postava.g.position.x, 2, 0), '#ffd23f', 40, 7, 1.2); jiskry.vystrel(new THREE.Vector3(postava.g.position.x, 2.4, 0), '#ff5ad8', 24, 6, 1.0); },
     drahaHrace: () => hrac.draha, drepHrace: () => hrac.drep,
     nastavPostavu(id) {
       if (postava) scene.remove(postava.g);
@@ -568,6 +786,7 @@ export function vytvorBeh(ctx) {
       };
     },
     aktualizuj(dt, stav, snimek) {
+      if (stav === 'scena') { if (scena) aktualizujScenu(dt); return; }
       if (snimek && snimek.novy && snimek.L && rezim === 'kamera') { if (analyzuj(snimek.L) && stav === 'hra') skok(); }
       else if (snimek && snimek.novy && !snimek.L) P.videt = false;
 

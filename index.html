@@ -227,6 +227,48 @@
   .volba { font-size:15px; padding:6px 10px; background:var(--panel-svetly); border-radius:12px; }
   .volba.aktivni { background:var(--zluta); color:#3a2300; }
   @media (max-height:520px) and (orientation:landscape) { .volba { font-size:12px; padding:4px 8px; } #hudCas { top:70px; font-size:16px; } }
+
+  /* ===== Příběh běhu: mapa světa, scény s Mo, háček (6. 12.) ===== */
+  #mapa .horni { width:min(1000px,100%); }
+  .mapaObal { width:min(1000px,100%); flex:1 1 auto; min-height:0; display:flex; align-items:center; justify-content:center; margin-top:8px; }
+  #mapaSvg { width:100%; height:100%; max-height:62vh; filter:drop-shadow(0 10px 30px rgba(0,0,0,.35)); }
+  .mapaPopis { font:800 17px 'Baloo 2', system-ui, sans-serif; fill:#fff; paint-order:stroke; stroke:#123a6b; stroke-width:5px; stroke-linejoin:round; }
+  .mapaKapitola { font:800 20px 'Baloo 2', system-ui, sans-serif; fill:#ffd23f; paint-order:stroke; stroke:#123a6b; stroke-width:6px; letter-spacing:.08em; }
+  .mapaBod.dalsi circle { animation:mapaPuls 1.1s ease-in-out infinite; transform-box:fill-box; transform-origin:center; }
+  @keyframes mapaPuls { 0%,100% { transform:scale(1); } 50% { transform:scale(1.14); } }
+  .mapaBod:hover circle { stroke:#ffd23f; }
+  .mapaDole { display:flex; gap:10px; align-items:center; justify-content:center; flex-wrap:wrap; margin:10px 0 4px; }
+  #mapaHrat { font-size:28px; padding:12px 34px; }
+  #mapaHrat.tep { animation:tep 1s ease-in-out infinite; }
+  #scena { justify-content:flex-end; align-items:stretch; }
+  #scenaPreskoc { position:absolute; top:16px; right:16px; }
+  .scenaRadek { display:flex; align-items:flex-end; gap:10px; max-width:860px; }
+  #scenaMo { height:min(34vh,240px); flex:0 0 auto; filter:drop-shadow(0 8px 16px rgba(0,0,0,.35)); }
+  #scenaBublina { position:relative; background:#fff; color:#1b1430; border-radius:26px; padding:14px 22px; font-size:clamp(20px,3.2vw,32px); font-weight:800; line-height:1.15; margin-bottom:min(18vh,130px); box-shadow:0 10px 30px rgba(0,0,0,.3); }
+  #scenaBublina::before { content:''; position:absolute; left:-16px; bottom:26px; border:12px solid transparent; border-right:18px solid #fff; border-left:0; }
+  #scenaBublina:empty { display:none; }
+  .hop { animation:hop .45s cubic-bezier(.3,1.6,.5,1); }
+  @keyframes hop { 0% { transform:translateY(14px) scale(.92); } 100% { transform:none; } }
+  #hacek { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(8,10,30,.55); padding:16px; z-index:30; }
+  #hacek .panel { position:relative; width:min(560px,100%); }
+  #hacek img { height:150px; margin:-70px auto 0; display:block; filter:drop-shadow(0 8px 16px rgba(0,0,0,.35)); }
+  #hacek .tlacitka { flex-wrap:wrap; }
+  #branaVolby { display:flex; gap:12px; justify-content:center; margin:12px 0; }
+  #branaVolby .tl { font-size:30px; min-width:86px; }
+  #branaChyba { color:#ffc2c2; min-height:1.2em; }
+  .branaRodic { font-size:15px; opacity:.8; }
+  /* pohlednice z každé zastávky (7. 12.): obrázek místa, jméno a kontinent, žádný další text */
+  #pohlednice { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; background:rgba(8,10,30,.6); padding:16px; z-index:31; }
+  #pohlednice .karta { position:relative; background:#fffdf6; border-radius:16px; padding:12px 12px 14px; width:min(520px,92vw); box-shadow:0 18px 50px rgba(0,0,0,.45); transform:rotate(-2deg); animation:kartaPrilet .6s cubic-bezier(.3,1.5,.5,1); }
+  #pohlednice img { display:block; width:100%; aspect-ratio:3/2; object-fit:cover; border-radius:10px; }
+  #pohlednice .razitko { position:absolute; top:22px; right:22px; width:62px; height:62px; display:grid; place-items:center; font-size:34px; background:#fff; border:3px dashed #c4501a; border-radius:8px; transform:rotate(8deg); }
+  #pohlednice .pohlPopis { margin-top:10px; text-align:center; color:#1b1430; font-size:clamp(20px,4vw,28px); font-weight:800; }
+  #pohlednice .pohlPopis span { color:#6b6488; font-weight:700; }
+  .pohlNovy { color:#ffd23f; font-size:clamp(20px,4vw,28px); font-weight:800; letter-spacing:.06em; text-shadow:0 3px 0 #123a6b; margin:0; }
+  @keyframes kartaPrilet { 0% { transform:translateY(40vh) rotate(14deg) scale(.6); opacity:0; } 100% { transform:rotate(-2deg); opacity:1; } }
+  @media (max-height:520px) and (orientation:landscape) { #pohlednice .karta { width:min(380px,60vw); } }
+  @media (max-height:520px) and (orientation:landscape) { #mapaSvg { max-height:70vh; } #mapaHrat { font-size:20px; padding:8px 22px; } #scenaMo { height:30vh; } #scenaBublina { margin-bottom:40px; } }
+  @media (max-width:700px) and (orientation:portrait) { #mapaSvg { max-height:none; } #mapa .horni h2 { font-size:24px; padding-right:70px; } #mapaHrat { font-size:22px; padding:10px 24px; } .mapaDole .tl-svetle { font-size:15px; padding:7px 12px; } }
 </style>
 <script type="importmap">
 { "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
@@ -293,6 +335,55 @@ window.addEventListener('beforeinstallprompt', function (e) {
     </div>
   </div>
 </section>
+
+<!-- PŘÍBĚH BĚHU: MAPA SVĚTA -->
+<section class="obrazovka skryt" id="mapa">
+  <div class="horni"><button class="zpet" id="mapaZpet" data-i18n="back">◀ Back</button><h2 data-i18n="story.title">RACE AROUND THE WORLD</h2></div>
+  <div class="mapaObal"><svg id="mapaSvg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Map"></svg></div>
+  <div class="mapaDole">
+    <button class="tl tl-zlute" id="mapaHrat">▶ PLAY</button>
+    <button class="tl tl-svetle" id="mapaPostava" data-i18n="story.character">👤 Character</button>
+    <button class="tl tl-svetle" id="mapaLevely" data-i18n="story.allLevels">☰ All levels</button>
+  </div>
+</section>
+
+<!-- PŘÍBĚH BĚHU: SCÉNA (Mo vypráví, postavy hrají ve 3D) -->
+<section class="obrazovka skryt" id="scena">
+  <button class="tl tl-svetle" id="scenaPreskoc" data-i18n="skip">Skip</button>
+  <div class="scenaRadek"><img id="scenaMo" src="mo/mava.webp" alt="Mo"><div id="scenaBublina"><span id="scenaText"></span></div></div>
+</section>
+
+<!-- PŘÍBĚH BĚHU: POHLEDNICE PO VÝHŘE (připne se na mapu) -->
+<div id="pohlednice" class="skryt">
+  <p class="pohlNovy" data-i18n="story.newCard">NEW POSTCARD!</p>
+  <div class="karta"><img id="pohlImg" alt=""><span class="razitko" id="pohlIkona"></span>
+    <div class="pohlPopis"><b id="pohlMisto"></b> · <span id="pohlKontinent"></span></div></div>
+  <button class="tl tl-zlute" id="btnPohlednice" data-i18n="story.pin">📌 Pin it to the map</button>
+</div>
+
+<!-- PŘÍBĚH BĚHU: HÁČEK NA DALŠÍ KAPITOLU + RODIČOVSKÁ BRÁNA (zatím jen měří zájem, nic neprodává) -->
+<div id="hacek" class="skryt"><div class="panel">
+  <div id="hacekObsah">
+    <img src="mo/krci-ramena.webp" alt="Mo">
+    <h3 data-i18n="story.hookTitle">The Fox wants a rematch!</h3>
+    <p data-i18n="story.hookBody">The great race home: woods, night, sandstorm and a glacier.</p>
+    <div class="tlacitka"><button class="tl tl-zlute" id="btnOdemknout" data-i18n="story.unlock">🔓 Unlock the next chapter</button><button class="tl tl-svetle" id="btnHacekZavri" data-i18n="story.close">Back to the map</button></div>
+  </div>
+  <div id="hacekBrana" class="skryt">
+    <h3 data-i18n="story.gateTitle">For grown-ups</h3>
+    <p class="branaRodic" data-i18n="story.gateBody">Please ask a grown-up to answer.</p>
+    <p id="branaOtazka" style="font-size:30px;font-weight:800"></p>
+    <div id="branaVolby"></div>
+    <p id="branaChyba"></p>
+    <div class="tlacitka"><button class="tl tl-svetle" id="btnBranaZavri" data-i18n="back.plain">Back</button></div>
+  </div>
+  <div id="hacekDiky" class="skryt">
+    <img src="mo/palec-nahoru.webp" alt="Mo">
+    <h3 data-i18n="story.thanks">Thank you!</h3>
+    <p data-i18n="story.thanksBody">We are working on the next chapter. Your interest helps us decide what to build next.</p>
+    <div class="tlacitka"><button class="tl tl-zlute" id="btnDikyZavri" data-i18n="story.close">Back to the map</button></div>
+  </div>
+</div></div>
 
 <!-- OBTÍŽNOST NEKONEČNÉHO REŽIMU -->
 <div id="obtiznost" class="skryt"><div class="panel">

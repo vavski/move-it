@@ -4,7 +4,8 @@ import { BEZCI, LETCI, KOSTATA } from './postavy.js';
 import { vytvorBeh, LEVELY as LV_BEH, NEKONECNY, KROKU_NA_METR } from './beh.js';
 import { vytvorLet, LEVELY as LV_LET, VOLNY, LEVELY_KOSTE, VOLNY_KOSTE } from './let.js';
 import { kresliPanacka, KROKY, UCINEK, KLAVESA } from './navod.js';
-import { stats } from './stats.js';
+import { stats, udalost } from './stats.js';
+import { ZASTAVKY, SCENY, kresliMapu, novaOtazka } from './pribeh.js';
 import { nahravani } from './nahravani.js';
 import { t, tn, jazyk, nastavJazyk, poZmene } from './i18n.js';
 import './pwa.js';
@@ -26,7 +27,8 @@ const REZIMY = {
     napovedaKamera: 'hint.koste.cam', napovedaKlavesy: 'hint.koste.keys' },
 };
 
-let stav = 'domu';            // domu | levely | cekam | odpocet | hra | vysledek
+let stav = 'domu';            // domu | mapa | scena | levely | cekam | odpocet | hra | vysledek
+let pribehovy = false;        // level spuštěný z mapy příběhu (po výhře zpět na mapu)
 let rezimHry = 'beh', levelIndex = 0, odpocetT = 0, skinIndex = 0;
 let ovladani = ulozene.ovladani || 'kamera';
 const R = () => REZIMY[rezimHry];
@@ -38,16 +40,17 @@ const casyLevelu = (rz, i) => (ulozene.casy[rz] ||= [])[i] ||= [];
 
 // ================= OBRAZOVKY =================
 function ukaz(id) {
-  for (const s of ['domu', 'levely', 'cekam', 'vysledek']) $(s).classList.toggle('skryt', s !== id);
+  for (const s of ['domu', 'mapa', 'scena', 'levely', 'cekam', 'vysledek']) $(s).classList.toggle('skryt', s !== id);
+  if (id !== 'mapa') { $('hacek').classList.add('skryt'); $('pohlednice').classList.add('skryt'); }
   const veHre = id === null;
   $('hud').classList.toggle('skryt', !veHre);
   $('konecHry').classList.toggle('skryt', !veHre);
   $('napoveda').classList.toggle('skryt', !veHre);
-  $('penezenka').classList.toggle('skryt', veHre);
-  if (id === 'domu' || id === 'levely') $('kam').classList.add('skryt');
+  $('penezenka').classList.toggle('skryt', veHre || id === 'scena');
+  if (id === 'domu' || id === 'levely' || id === 'mapa' || id === 'scena') $('kam').classList.add('skryt');
   else if (ovladani === 'kamera' && kamera.zapnuta) $('kam').classList.remove('skryt');
   document.body.classList.toggle('veHre', veHre);
-  if (!veHre) for (const x of ['hudCas', 'hudDravec', 'znacka']) $(x).classList.add('skryt');   // ve hře se schová tlačítko celé obrazovky (překrývalo nápovědu)
+  if (!veHre) for (const x of ['hudCas', 'hudDravec', 'znacka', 'postup']) $(x).classList.add('skryt');   // ve hře se schová tlačítko celé obrazovky (překrývalo nápovědu)
 }
 function obnovPenezenku() { $('pocetMinci').textContent = ulozene.mince; }
 let bannerT = null;
@@ -66,7 +69,7 @@ function naDomu() {
   ukaz('domu'); obnovPenezenku();
 }
 function naLevely(rz = rezimHry) {
-  stav = 'levely'; rezimHry = rz; hrajHudbu('lobby');
+  stav = 'levely'; rezimHry = rz; pribehovy = false; hrajHudbu('lobby');
   $('obtiznost').classList.add('skryt');
   const r = R();
   $('levelyNadpis').textContent = t(r.nazev);
@@ -203,6 +206,125 @@ function napovedaObrazky() {
   }
 }
 
+
+// ================= PŘÍBĚH BĚHU: ZÁVOD KOLEM SVĚTA =================
+// Mapa světa s 5 zastávkami (levely 1–5 běhu), scéna na startu a v cíli, pak háček na kapitolu 2.
+// Postup se počítá z hvězd, takže kdo už levely dohrál dřív, nezačíná znovu.
+const pribeh = () => ulozene.pribeh ||= { start: false, cil: false };
+const hotovoZastavek = () => { const h = ulozene.hvezdy.beh || []; let n = 0; while (n < ZASTAVKY.length && h[ZASTAVKY[n].level] > 0) n++; return n; };
+const pribehUdalost = co => udalost('pribeh/beh/' + co, 'Příběh běhu: ' + co);
+// karta = zastávka, jejíž pohlednici ukázat po doběhnutí figurky (jen poprvé); potom = co dál (např. háček)
+function naMapu(posun = null, { karta = posun, potom = null } = {}) {
+  stav = 'mapa'; rezimHry = 'beh'; pribehovy = false; hrajHudbu('lobby');
+  beh.nahled(ulozene.vybrany.beh);
+  ukaz('mapa'); obnovPenezenku();
+  const n = hotovoZastavek(), p = pribeh(), b = $('mapaHrat');
+  b.classList.remove('tep');
+  // kdo dohrál levely dřív, než byly pohlednice, dostane je připnuté rovnou (bez vyskakování)
+  p.karty ||= ZASTAVKY.map((_, i) => i).filter(i => i < n && i !== karta);
+  const anim = kresliMapu($('mapaSvg'), { hotovo: n, kdo: ulozene.kdo, posun, kamaradi: p.cil, karty: p.karty, naZastavku: i => { SFX.klik(); spustZastavku(i); } });
+  if (n < ZASTAVKY.length) { b.textContent = t('story.play'); b.onclick = () => { SFX.klik(); spustZastavku(n); }; }
+  else if (!p.cil) { b.textContent = t('story.finish'); b.onclick = () => { SFX.klik(); spustScenu('cil'); }; }
+  else { b.textContent = t('story.next'); b.onclick = () => { SFX.klik(); ukazHacek(); }; }
+  anim.then(() => {
+    if (stav !== 'mapa') return;
+    b.classList.add('tep');
+    if (karta !== null && karta < n && !p.karty.includes(karta)) ukazPohlednici(karta, potom); else potom?.();
+  });
+  pribehUdalost('mapa');
+}
+// pohlednice z místa: obrázek, jméno, kontinent; po „připnout“ se objeví na mapě
+function ukazPohlednici(i, potom) {
+  const z = ZASTAVKY[i], o = $('pohlednice');
+  $('pohlImg').src = 'mapa/karta-' + z.karta + '.webp';
+  $('pohlIkona').textContent = z.ikona;
+  $('pohlMisto').textContent = tn(LV_BEH[z.level].jmeno);
+  $('pohlKontinent').textContent = t(z.kontinent);
+  o.classList.remove('skryt');
+  SFX.hvezda?.();
+  pribehUdalost('pohlednice-' + (i + 1));
+  $('btnPohlednice').onclick = () => {
+    SFX.klik(); o.classList.add('skryt');
+    const p = pribeh(); if (!p.karty.includes(i)) p.karty.push(i); uloz();
+    naMapu(null, { karta: null }); potom?.();
+  };
+}
+function spustZastavku(i) {
+  if (i === 0 && !pribeh().start) { spustScenu('start'); return; }
+  // před zastávkou 2–5 poprvé krátká lumpárna Lišky (pak už rovnou level)
+  if (i > 0 && ZASTAVKY[i].lumparna && !(pribeh().lumparny || []).includes(i)) { spustScenu('z' + i, i); return; }
+  pribehovy = true; spustLevel(ZASTAVKY[i].level);
+}
+// ---- scény: bubliny Mo (časy v pribeh.js), postavy a kameru hýbe beh.js ----
+let scena = null;
+function spustScenu(typ, zastavka = null) {
+  audio();
+  stav = 'scena'; rezimHry = 'beh'; pribehovy = true;
+  scena = { typ, zastavka, t: 0, i: -1, sc: SCENY[typ] };
+  if (zastavka !== null) { const z = ZASTAVKY[zastavka]; beh.zacniScenu('lumpar', ulozene.vybrany.beh, LV_BEH[z.level].svet, z.lumparna); }
+  else beh.zacniScenu(typ, ulozene.vybrany.beh, typ === 'cil' ? 4 : 0);
+  ukaz('scena'); $('scenaText').textContent = '';
+  hrajHudbu(typ === 'cil' ? 'vyhra' : 'beh');
+  pribehUdalost('scena-' + typ);
+}
+function aktualizujScenu(dt) {
+  const s = scena; s.t += dt;
+  while (s.i + 1 < s.sc.kroky.length && s.t >= s.sc.kroky[s.i + 1].t) {
+    const k = s.sc.kroky[++s.i];
+    $('scenaText').textContent = t(k.text);
+    const mo = $('scenaMo'); mo.src = 'mo/' + k.mo + '.webp';
+    mo.classList.remove('hop'); void mo.offsetWidth; mo.classList.add('hop');
+    $('scenaBublina').classList.remove('hop'); void $('scenaBublina').offsetWidth; $('scenaBublina').classList.add('hop');
+    if (k.akce === 'start') { banner('MOVE IT!', '#ffd23f'); SFX.svet(); }
+    if (k.akce === 'oslava') { konfety(); beh.ohnostroj(); SFX.vyhra?.(); }
+    if (k.akce === 'liska') { pridejLisku(); banner(t('story.newFriend'), '#ff8a1f'); SFX.koupe(); }
+  }
+  if (s.t >= s.sc.delka) konecSceny();
+}
+function pridejLisku() { if (!ulozene.skiny.includes('liska')) { ulozene.skiny.push('liska'); uloz(); } }
+function konecSceny() {
+  if (!scena) return;
+  const typ = scena.typ, zi = scena.zastavka; scena = null;
+  beh.konecSceny();
+  if (zi !== null) {
+    const p = pribeh(); (p.lumparny ||= []).includes(zi) || p.lumparny.push(zi); uloz();
+    pribehovy = true; spustLevel(ZASTAVKY[zi].level).then(() => { if (stav === 'scena') naMapu(); });
+  }
+  else if (typ === 'start') { pribeh().start = true; uloz(); pribehovy = true; spustLevel(ZASTAVKY[0].level).then(() => { if (stav === 'scena') naMapu(); }); }   // kamera nešla → zpět na mapu
+  else { pribeh().cil = true; pridejLisku(); uloz(); naMapu(null, { karta: ZASTAVKY.length - 1, potom: ukazHacek }); }
+}
+$('scenaPreskoc').onclick = () => { SFX.klik(); konecSceny(); };
+// ---- háček a rodičovská brána: tlačítko nic neprodává, jen měří zájem ----
+function ukazHacek() {
+  const h = $('hacek'); h.classList.remove('skryt');
+  $('hacekObsah').classList.remove('skryt'); $('hacekBrana').classList.add('skryt'); $('hacekDiky').classList.add('skryt');
+  pribehUdalost('hacek');
+}
+function novaBrana(chyba = false) {
+  const o = novaOtazka();
+  $('branaOtazka').textContent = t('story.gateQ', { a: o.a, b: o.b });
+  $('branaChyba').textContent = chyba ? t('story.gateWrong') : '';
+  const box = $('branaVolby'); box.innerHTML = '';
+  for (const m of o.moznosti) {
+    const b = document.createElement('button'); b.className = 'tl tl-svetle'; b.textContent = m;
+    b.onclick = () => {
+      SFX.klik();
+      if (m !== o.spravne) { novaBrana(true); return; }
+      pribehUdalost('odemknout-rodic');
+      $('hacekBrana').classList.add('skryt'); $('hacekDiky').classList.remove('skryt');
+    };
+    box.appendChild(b);
+  }
+}
+$('btnOdemknout').onclick = () => {
+  SFX.klik(); pribehUdalost('odemknout-klik');
+  $('hacekObsah').classList.add('skryt'); $('hacekBrana').classList.remove('skryt'); novaBrana();
+};
+for (const id of ['btnHacekZavri', 'btnBranaZavri', 'btnDikyZavri']) $(id).onclick = () => { SFX.klik(); $('hacek').classList.add('skryt'); };
+$('mapaZpet').onclick = () => { SFX.klik(); naDomu(); };
+$('mapaLevely').onclick = () => { SFX.klik(); naLevely('beh'); };
+$('mapaPostava').onclick = () => { SFX.klik(); naLevely('beh'); };
+
 // ================= SPUŠTĚNÍ LEVELU =================
 async function spustLevel(i) {
   audio();
@@ -284,8 +406,21 @@ function konecHry(v) {
     : (levelIndex < 0 ? t('res.flyEndless', { k: v.kruhy }) : t('res.fly', { k: v.kruhy, n: lv.kruhu }) + (v.vyhra ? '' : t('res.flyNeed', { n: lv.potreba })));
   $('vysMince').textContent = v.mince;
   $('vysRekord').textContent = rekordText;
-  const dalsiOk = levelIndex >= 0 && v.vyhra && levelIndex + 1 < r.levely.length;
+  let dalsiOk = levelIndex >= 0 && v.vyhra && levelIndex + 1 < r.levely.length;
+  dalsiAkce = null;
+  $('btnDalsi').textContent = t('res.next');
+  $('btnNaLevely').textContent = t(pribehovy ? 'story.toMap' : 'res.levels');
+  if (pribehovy && rezimHry === 'beh') {
+    const zi = ZASTAVKY.findIndex(z => z.level === levelIndex);
+    if (zi >= 0 && v.vyhra) {
+      pribehUdalost('zastavka-' + (zi + 1));
+      dalsiOk = true;
+      if (zi === ZASTAVKY.length - 1 && !pribeh().cil) { $('btnDalsi').textContent = t('story.finish'); dalsiAkce = () => spustScenu('cil'); }
+      else { $('btnDalsi').textContent = t('story.toMap'); dalsiAkce = () => naMapu(zi); }
+    } else if (zi >= 0) dalsiOk = false;
+  }
   $('btnDalsi').classList.toggle('skryt', !dalsiOk);
+  $('btnNaLevely').classList.toggle('skryt', !!dalsiAkce);   // v příběhu po výhře vede „Další“ na mapu, druhé tlačítko by bylo totéž
   $('btnDalsi').classList.toggle('tep', dalsiOk);
   $('btnZnovu').classList.toggle('tl-zlute', !v.vyhra && levelIndex >= 0); $('btnZnovu').classList.toggle('tl-svetle', !(!v.vyhra && levelIndex >= 0));
   $('vysRuce').classList.toggle('skryt', ovladani !== 'kamera');
@@ -355,15 +490,16 @@ function obnovZnacku() {
 }
 
 // ================= TLAČÍTKA =================
-$('btnBeh').onclick = () => { audio(); SFX.klik(); naLevely('beh'); };
+$('btnBeh').onclick = () => { audio(); SFX.klik(); naMapu(); };
 $('btnLet').onclick = () => { audio(); SFX.klik(); naLevely('let'); };
 $('btnKoste').onclick = () => { audio(); SFX.klik(); naLevely('koste'); };
 $('btnZpet').onclick = () => { SFX.klik(); naDomu(); };
 $('btnStartRucne').onclick = () => zacniOdpocet();
-$('btnCekamZpet').onclick = () => naLevely();
+$('btnCekamZpet').onclick = () => pribehovy ? naMapu() : naLevely();
 $('btnZnovu').onclick = () => spustLevel(levelIndex);
-$('btnDalsi').onclick = () => spustLevel(levelIndex + 1);
-$('btnNaLevely').onclick = () => { nahravani.zrus(); naLevely(); };
+let dalsiAkce = null;   // v příběhu: na mapu / do cílové scény
+$('btnDalsi').onclick = () => dalsiAkce ? dalsiAkce() : spustLevel(levelIndex + 1);
+$('btnNaLevely').onclick = () => { nahravani.zrus(); pribehovy ? naMapu() : naLevely(); };
 $('btnVideo').onclick = () => { SFX.klik(); const lv = levelIndex < 0 ? 'free' : levelIndex + 1; nahravani.uloz(`move-it-${rezimHry}-${lv}`); };
 $('konecHry').onclick = () => ukonci();
 $('zvuk').onclick = () => { audio(); $('zvuk').textContent = prepniZvuk() ? '♪' : '✕'; };
@@ -391,11 +527,11 @@ function ukonci() {
   // nekonečný režim: křížek = konec s výsledkem a mincemi
   if (stav === 'hra' && levelIndex < 0) { R().api.ukoncit(); return; }
   if (stav === 'hra') stats.konec(null);
-  naLevely();
+  pribehovy ? naMapu() : naLevely();
 }
 addEventListener('keydown', e => {
   if (e.code === 'KeyM') { audio(); $('zvuk').textContent = prepniZvuk() ? '♪' : '✕'; return; }
-  if (e.code === 'Escape') { if (stav === 'hra' || stav === 'odpocet' || stav === 'cekam') ukonci(); else if (stav === 'levely') naDomu(); return; }
+  if (e.code === 'Escape') { if (stav === 'hra' || stav === 'odpocet' || stav === 'cekam') ukonci(); else if (stav === 'scena') konecSceny(); else if (stav === 'levely' || stav === 'mapa') naDomu(); return; }
   if (stav === 'vysledek' && (e.code === 'Enter' || e.code === 'Space')) { spustLevel(levelIndex); return; }
   if (stav === 'hra' || stav === 'odpocet') R().api.klavesa(e);
 });
@@ -447,8 +583,9 @@ function smycka(cas) {
   } else $('odpocet').classList.add('skryt');
 
   aktualizujNavod(dt, cas / 1000);
+  if (stav === 'scena' && scena) aktualizujScenu(dt);
   if (stav === 'cekam') kresliPanacka(cekamK, 240, 288, 'start', cas / 1000);
-  const stavProRezim = stav === 'hra' ? 'hra' : stav === 'odpocet' ? 'odpocet' : stav === 'vysledek' ? 'konec' : 'nahled';
+  const stavProRezim = stav === 'hra' ? 'hra' : stav === 'odpocet' ? 'odpocet' : stav === 'vysledek' ? 'konec' : stav === 'scena' ? 'scena' : 'nahled';
   api.aktualizuj(dt, stavProRezim, snimek);
   if (stav === 'hra' || stav === 'odpocet') obnovHud();
   obnovZnacku();
@@ -466,7 +603,7 @@ function smycka(cas) {
     }
   } else mereni.cas = mereni.n = 0;
   // telefon na výšku ve výběru levelu: spodní karty zakrývají střed obrazovky → obraz posunout nahoru, ať je postavička vidět celá
-  const posun = stav === 'levely' && innerHeight > innerWidth && innerWidth <= 700 ? Math.round(innerHeight * 0.17) : 0;
+  const posun = (stav === 'levely' || stav === 'mapa') && innerHeight > innerWidth && innerWidth <= 700 ? Math.round(innerHeight * 0.17) : 0;
   const v = api.camera.view, ted = v && v.enabled ? v.offsetY : 0;
   if (ted !== posun || (posun && v.fullHeight !== innerHeight)) {
     if (posun) api.camera.setViewOffset(innerWidth, innerHeight, 0, posun, innerWidth, innerHeight); else api.camera.clearViewOffset();
@@ -481,7 +618,7 @@ function smycka(cas) {
   }
   requestAnimationFrame(smycka);
 }
-window.__hra = { beh, let: lt, koste: ko, ulozene, stav: () => stav, spustLevel, naLevely, konecHry };
+window.__hra = { beh, let: lt, koste: ko, ulozene, stav: () => stav, spustLevel, naLevely, konecHry, naMapu, spustScenu, spustZastavku };
 // přepínač jazyka (EN | CZ)
 document.querySelectorAll('[data-jazyk]').forEach(b => b.onclick = () => { SFX.klik(); nastavJazyk(b.dataset.jazyk); $('nastaveni').classList.add('skryt'); });
 // hraní na televizi: návod a TV režim (větší texty, pomalejší hra)
@@ -497,6 +634,6 @@ $('tvOkno').onclick = e => { if (e.target.id === 'tvOkno') $('tvOkno').classList
 obnovTv();
 $('btnNastaveni').onclick = e => { e.stopPropagation(); audio(); SFX.klik(); $('nastaveni').classList.toggle('skryt'); };
 addEventListener('pointerdown', e => { if (!e.target.closest('#nastaveni, #btnNastaveni')) $('nastaveni').classList.add('skryt'); });
-poZmene(() => { obnovTv(); if (stav === 'levely') naLevely(); });
+poZmene(() => { obnovTv(); if (stav === 'levely') naLevely(); else if (stav === 'mapa') naMapu(); });
 naDomu();
 requestAnimationFrame(smycka);

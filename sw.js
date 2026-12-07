@@ -2,8 +2,8 @@
 // Network-first for index.html so a new deploy is picked up quickly.
 // Precache local HTML/JS/icons; cache-on-fetch for CDN/fonts/MediaPipe
 // so a stale model cannot be baked in at install time.
-const SHELL = 'move-it-shell-v2';
-const RUNTIME = 'move-it-runtime-v2';
+const SHELL = 'move-it-shell-v4';
+const RUNTIME = 'move-it-runtime-v4';
 
 const SHELL_URLS = [
   './',
@@ -23,6 +23,14 @@ const SHELL_URLS = [
   './js/letci.js',
   './js/bezci.js',
   './js/nahravani.js',
+  './js/pribeh.js',
+  './js/i18n-pribeh.js',
+  './mapa/svet.webp',
+  './mapa/karta-kanada.webp',
+  './mapa/karta-sahara.webp',
+  './mapa/karta-alpy.webp',
+  './mapa/karta-havaj.webp',
+  './mapa/karta-mesic.webp',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-512-maskable.png',

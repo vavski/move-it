@@ -1,0 +1,150 @@
+// Příběh běhu „Závod kolem světa“ (6. 12. 2026): mapa světa se zastávkami, scény s Mo a Liškou, háček na další kapitolu.
+// Mo závod pořádá (proto sám neběží), všechny postavy jsou závodníci, Liška Šibalka podvádí zkratkami.
+// Kapitola 1 = prvních 5 levelů běhu. Kapitola 2 je zatím jen na mapě zamčená; tlačítko „odemknout“ nic neprodává,
+// jen měří zájem rodičů (GoatCounter) — viz main.js.
+import { t, tn } from './i18n.js';
+import { LEVELY } from './beh.js';
+
+// x, y = místo na mapě (plátno 1000 × 560)
+// Hra je pro celý svět: zastávky jsou místa, která pozná každý (7. 12.: Šumava → Kanada, Sopka → Havaj).
+// Každý level na jiném kontinentu: Severní Amerika, Afrika, Evropa, Tichý oceán, vesmír.
+// Podklad je namalovaná mapa mapa/svet.webp (bez textu, ať funguje ve všech jazycích); souřadnice sedí na ni.
+// ohyb = jak moc se trasa k zastávce prohne (záporně nahoru); karta = pohlednice v mapa/karta-*.webp;
+// kp = kam se na mapě připne malá pohlednice (posun levého horního rohu od zastávky).
+export const START = { x: 300, y: 186 };
+export const ZASTAVKY = [
+  { level: 0, x: 215, y: 150, ikona: '🌲', ohyb: -30, karta: 'kanada', kontinent: 'story.amNorth', kp: [-112, -78] },
+  { level: 1, x: 475, y: 290, ikona: '🐪', ohyb: -40, karta: 'sahara', lumparna: 'pisek', kontinent: 'story.africa', kp: [-118, -4] },
+  { level: 2, x: 521, y: 206, ikona: '🏔️', ohyb: -10, karta: 'alpy', lumparna: 'koule', kontinent: 'story.europe', kp: [6, -96] },
+  { level: 3, x: 62, y: 262, ikona: '🌋', ohyb: 90, karta: 'havaj', lumparna: 'lava', kontinent: 'story.pacific', kp: [-40, 64] },
+  { level: 4, x: 900, y: 104, ikona: '🌙', ohyb: -260, karta: 'mesic', lumparna: 'raketa', kontinent: 'story.space', kp: [-128, -86] },
+];
+// kapitola 2 — na mapě zamčená; zatím prázdné kontinenty (Jižní Amerika, Asie, Austrálie, Grónsko)
+export const KAPITOLA2 = [
+  { level: 5, x: 312, y: 352, ikona: '🌳' },
+  { level: 6, x: 870, y: 212, ikona: '🌃' },
+  { level: 7, x: 598, y: 270, ikona: '🌪️' },
+  { level: 8, x: 380, y: 66, ikona: '🧊' },
+  { level: 9, x: 858, y: 446, ikona: '🏆' },
+];
+
+// Scény: t = vteřina, kdy se ukáže bublina Mo; mo = obrázek z mo/; akce = co se při tom stane (main.js)
+export const SCENY = {
+  start: { delka: 7.8, kroky: [
+    { t: 0, text: 'story.s1', mo: 'mava' },
+    { t: 2.8, text: 'story.s2', mo: 'krci-ramena' },
+    { t: 4.6, text: 'story.s3', mo: 'ukazuje-na-divaka' },
+    { t: 5.6, text: 'story.go', mo: 'skok-ruce-nahoru', akce: 'start' },
+    { t: 6.5, text: 'story.s4', mo: 'ukazuje-na-divaka' },
+  ] },
+  // lumpárny Lišky před zastávkami 2–5 (jen poprvé); choreografie v beh.js lumparna()
+  z1: { delka: 5.4, kroky: [
+    { t: 0, text: 'story.z1a', mo: 'ukazuje-na-divaka' },
+    { t: 1.5, text: 'story.z1b', mo: 'krci-ramena' },
+    { t: 3.6, text: 'story.chase', mo: 'skok-ruce-nahoru', akce: 'start' },
+  ] },
+  z2: { delka: 5.4, kroky: [
+    { t: 0, text: 'story.z2a', mo: 'ukazuje-na-divaka' },
+    { t: 1.5, text: 'story.z2b', mo: 'krci-ramena' },
+    { t: 3.6, text: 'story.chase', mo: 'skok-ruce-nahoru', akce: 'start' },
+  ] },
+  z3: { delka: 5.4, kroky: [
+    { t: 0, text: 'story.z3a', mo: 'ukazuje-na-divaka' },
+    { t: 1.5, text: 'story.z3b', mo: 'krci-ramena' },
+    { t: 3.6, text: 'story.chase', mo: 'skok-ruce-nahoru', akce: 'start' },
+  ] },
+  z4: { delka: 5.4, kroky: [
+    { t: 0, text: 'story.z4a', mo: 'ukazuje-na-divaka' },
+    { t: 1.5, text: 'story.z4b', mo: 'krci-ramena' },
+    { t: 3.6, text: 'story.z4c', mo: 'skok-ruce-nahoru', akce: 'start' },
+  ] },
+  cil: { delka: 8.6, kroky: [
+    { t: 0, text: 'story.c1', mo: 'ukazuje-na-divaka' },
+    { t: 1.8, text: 'story.c2', mo: 'oslava-konfety', akce: 'oslava' },
+    { t: 4.0, text: 'story.c3', mo: 'palec-nahoru' },
+    { t: 6.2, text: 'story.c4', mo: 'skok-ruce-nahoru', akce: 'liska' },
+  ] },
+};
+
+const el = (svg, html) => { svg.insertAdjacentHTML('beforeend', html); return svg.lastElementChild; };
+const pozice = i => i < 0 ? START : ZASTAVKY[i];
+// cesta mezi dvěma místy: prohnutá čára (na Měsíc velký oblouk přes severní pól)
+function usek(a, b) {
+  const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 + (b.ohyb ?? -18);
+  return `M${a.x},${a.y} Q${mx},${my} ${b.x},${b.y}`;
+}
+
+/**
+ * Nakreslí mapu. hotovo = kolik zastávek kapitoly 1 je dohraných; kdo = obrázek hráče (🧒…);
+ * posun = index právě dohrané zastávky — hráč na ni přeskáče z předchozí (animace), jinak null.
+ * karty = indexy zastávek, jejichž pohlednici už hráč připnul; naZastavku(i) = klik na dohranou nebo další zastávku.
+ */
+export function kresliMapu(svg, { hotovo, kdo, posun = null, kamaradi = false, karty = [], naZastavku }) {
+  svg.innerHTML = '';
+  svg.setAttribute('viewBox', '0 0 1000 560');
+  // namalovaná mapa světa (moře, kontinenty, les v Kanadě, poušť, Alpy, sopka na Havaji, Měsíc)
+  el(svg, `<defs><clipPath id="mOkraj"><rect width="1000" height="560" rx="28"/></clipPath></defs>`);
+  el(svg, `<image href="mapa/svet.webp" width="1000" height="560" preserveAspectRatio="xMidYMid slice" clip-path="url(#mOkraj)"/>`);
+
+  // kapitola 2: jen zamčené tečky bez trasy (trasa by se křížila s kapitolou 1 a mátla)
+  for (const z of KAPITOLA2) {
+    el(svg, `<g opacity=".7"><circle cx="${z.x}" cy="${z.y}" r="15" fill="#5d6a86" stroke="#fff" stroke-width="3"/><text x="${z.x}" y="${z.y + 5}" font-size="13" text-anchor="middle">🔒</text></g>`);
+  }
+  el(svg, `<text class="mapaKapitola" x="300" y="540" text-anchor="middle" opacity=".9">${t('story.ch2')} 🔒</text>`);
+
+  // kapitola 1: trasa (dohraná část zlatě)
+  for (let i = 0; i < ZASTAVKY.length; i++) {
+    const a = pozice(i - 1), b = ZASTAVKY[i], hot = i < hotovo;
+    el(svg, `<path d="${usek(a, b)}" fill="none" stroke="${hot ? '#ffd23f' : '#ffffff'}" stroke-width="${hot ? 9 : 6}" stroke-dasharray="${hot ? '1 0' : '2 13'}" stroke-linecap="round"/>`);
+  }
+  el(svg, `<text x="${START.x + 4}" y="${START.y - 16}" font-size="30" text-anchor="middle">🚩</text>`);
+  el(svg, `<text class="mapaKapitola" x="690" y="540" text-anchor="middle">${t('story.ch1')}</text>`);
+  // připnuté pohlednice (pod zastávkami, ať nezakrývají klikací body)
+  for (const i of karty) {
+    const z = ZASTAVKY[i]; if (!z) continue;
+    const [dx, dy] = z.kp, r = (i % 2 ? 6 : -6);
+    el(svg, `<g class="mapaKarta" transform="translate(${z.x + dx},${z.y + dy}) rotate(${r} 37 26)">
+      <rect x="2" y="4" width="74" height="54" rx="5" fill="rgba(0,0,0,.25)"/><rect width="74" height="54" rx="5" fill="#fffdf6"/>
+      <image href="mapa/karta-${z.karta}.webp" x="4" y="4" width="66" height="44" preserveAspectRatio="xMidYMid slice"/>
+      <circle cx="37" cy="3" r="5" fill="#e23b3b" stroke="#fff" stroke-width="1.5"/></g>`);
+  }
+  ZASTAVKY.forEach((z, i) => {
+    const stav = i < hotovo ? 'hotovo' : i === hotovo ? 'dalsi' : 'zamceno';
+    const g = el(svg, `<g class="mapaBod ${stav}" data-i="${i}">
+      <circle cx="${z.x}" cy="${z.y}" r="${stav === 'dalsi' ? 30 : 26}" fill="${stav === 'hotovo' ? '#ffd23f' : stav === 'dalsi' ? '#ffffff' : '#c9d3ea'}" stroke="${stav === 'zamceno' ? '#fff' : '#c4501a'}" stroke-width="4"/>
+      <text x="${z.x}" y="${z.y + 10}" font-size="28" text-anchor="middle" opacity="${stav === 'zamceno' ? 0.55 : 1}">${z.ikona}</text>
+      <text class="mapaPopis" x="${z.x}" y="${z.y + 50}" text-anchor="middle">${i + 1}. ${tn(LEVELY[z.level].jmeno)}</text>
+      ${stav === 'hotovo' ? `<text x="${z.x + 22}" y="${z.y - 18}" font-size="20" text-anchor="middle">⭐</text>` : ''}</g>`);
+    if (stav !== 'zamceno') { g.style.cursor = 'pointer'; g.addEventListener('click', () => naZastavku?.(i)); }
+  });
+
+  // figurky: hráč stojí na poslední dohrané zastávce, Liška je o zastávku napřed (po cíli stojí vedle hráče jako kamarádka)
+  const hrac = el(svg, `<g class="figurka"><circle r="21" fill="#ff4d8d" stroke="#fff" stroke-width="4"/><text y="9" font-size="24" text-anchor="middle">${kdo || '🧒'}</text></g>`);
+  const liska = el(svg, `<g class="figurka"><circle r="19" fill="#ff8a1f" stroke="#fff" stroke-width="4"/><text y="8" font-size="22" text-anchor="middle">🦊</text></g>`);
+  const misto = (g, p, dx = 0, dy = 0) => g.setAttribute('transform', `translate(${p.x + dx},${p.y + dy})`);
+  const hracNa = i => [pozice(i), -26, -30], liskaNa = i => kamaradi ? [pozice(i), 26, -30] : [pozice(Math.min(i + 1, ZASTAVKY.length - 1)), 24, -32];
+  const konecne = hotovo - 1;
+  if (posun === null) { misto(hrac, ...hracNa(konecne)); misto(liska, ...liskaNa(konecne)); return Promise.resolve(); }
+  // animace: hráč přeskáče z předchozí zastávky na právě dohranou, Liška uteče o kus dál
+  return new Promise(hotovoAnim => {
+    const [a, adx, ady] = hracNa(posun - 1), [b, bdx, bdy] = hracNa(posun);
+    const [la, ladx, lady] = liskaNa(posun - 1), [lb, lbdx, lbdy] = liskaNa(posun);
+    const t0 = performance.now(), D = 1600;
+    misto(hrac, a, adx, ady); misto(liska, la, ladx, lady);
+    const krok = ted => {
+      const k = Math.min(1, (ted - t0) / D), e = k * k * (3 - 2 * k), hop = -Math.abs(Math.sin(k * Math.PI * 4)) * 22;
+      hrac.setAttribute('transform', `translate(${a.x + adx + (b.x + bdx - a.x - adx) * e},${a.y + ady + (b.y + bdy - a.y - ady) * e + hop})`);
+      const kl = Math.min(1, Math.max(0, (ted - t0 - 500) / 900)), el2 = kl * kl * (3 - 2 * kl);
+      liska.setAttribute('transform', `translate(${la.x + ladx + (lb.x + lbdx - la.x - ladx) * el2},${la.y + lady + (lb.y + lbdy - la.y - lady) * el2 - Math.abs(Math.sin(kl * Math.PI * 3)) * 16})`);
+      if (k < 1 || kl < 1) requestAnimationFrame(krok); else hotovoAnim();
+    };
+    requestAnimationFrame(krok);
+  });
+}
+
+// rodičovská brána: jednoduchý příklad, který malé dítě nespočítá (a + b, obě čísla 6–9)
+export function novaOtazka() {
+  const a = 6 + Math.floor(Math.random() * 4), b = 6 + Math.floor(Math.random() * 4), spravne = a + b;
+  const moznosti = [spravne, spravne + 1 + Math.floor(Math.random() * 2), spravne - 1 - Math.floor(Math.random() * 2)].sort(() => Math.random() - 0.5);
+  return { a, b, spravne, moznosti };
+}
