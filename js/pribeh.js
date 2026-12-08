@@ -9,16 +9,18 @@ import { LEVELY } from './beh.js';
 
 // x, y = místo na mapě (plátno 1000 × 560)
 // Hra je pro celý svět: zastávky jsou místa, která pozná každý (7. 12.: Šumava → Kanada, Sopka → Havaj).
-// Každý level na jiném kontinentu: Severní Amerika, Afrika, Evropa, Tichý oceán, vesmír.
+// Každý level na jiném kontinentu. 8. 12.: trasa jde jedním směrem na východ, opravdu kolem zeměkoule —
+// Kanada → Alpy (Evropa) → Sahara (Afrika) → přes Asii a Tichý oceán na Havaj → raketou na Měsíc.
+// pres = úsek vede přes okraj mapy (zeměkoule je kulatá): odejde vpravo a přijde zleva.
 // Podklad je namalovaná mapa mapa/svet.webp (bez textu, ať funguje ve všech jazycích); souřadnice sedí na ni.
 // ohyb = jak moc se trasa k zastávce prohne (záporně nahoru); karta = pohlednice v mapa/karta-*.webp;
 // kp = kam se na mapě připne malá pohlednice (posun levého horního rohu od zastávky).
 export const START = { x: 300, y: 186 };
 export const ZASTAVKY = [
   { level: 0, x: 215, y: 150, ikona: '🌲', ohyb: -30, karta: 'kanada', kontinent: 'story.amNorth', kp: [-112, -78] },
-  { level: 1, x: 475, y: 290, ikona: '🐪', ohyb: -40, karta: 'sahara', lumparna: 'pisek', kontinent: 'story.africa', kp: [-118, -4] },
-  { level: 2, x: 521, y: 206, ikona: '🏔️', ohyb: -10, karta: 'alpy', lumparna: 'koule', kontinent: 'story.europe', kp: [6, -96] },
-  { level: 3, x: 62, y: 262, ikona: '🌋', ohyb: 90, karta: 'havaj', lumparna: 'lava', kontinent: 'story.pacific', kp: [-40, 64] },
+  { level: 1, x: 521, y: 206, ikona: '🏔️', ohyb: -60, karta: 'alpy', lumparna: 'koule', kontinent: 'story.europe', kp: [6, -96] },
+  { level: 2, x: 475, y: 290, ikona: '🐪', ohyb: 10, karta: 'sahara', lumparna: 'pisek', kontinent: 'story.africa', kp: [-118, -4] },
+  { level: 3, x: 62, y: 262, ikona: '🌋', ohyb: -50, pres: 250, karta: 'havaj', lumparna: 'lava', kontinent: 'story.pacific', kp: [-40, 64] },
   { level: 4, x: 900, y: 104, ikona: '🌙', ohyb: -260, karta: 'mesic', lumparna: 'raketa', kontinent: 'story.space', kp: [-128, -86] },
 ];
 // kapitola 2 — na mapě zamčená; zatím prázdné kontinenty (Jižní Amerika, Asie, Austrálie, Grónsko)
@@ -41,13 +43,13 @@ export const SCENY = {
   ] },
   // lumpárny Lišky před zastávkami 2–5 (jen poprvé); choreografie v beh.js lumparna()
   z1: { delka: 5.4, kroky: [
-    { t: 0, text: 'story.z1a', mo: 'ukazuje-na-divaka' },
-    { t: 1.5, text: 'story.z1b', mo: 'krci-ramena' },
+    { t: 0, text: 'story.z2a', mo: 'ukazuje-na-divaka' },
+    { t: 1.5, text: 'story.z2b', mo: 'krci-ramena' },
     { t: 3.6, text: 'story.chase', mo: 'skok-ruce-nahoru', akce: 'start' },
   ] },
   z2: { delka: 5.4, kroky: [
-    { t: 0, text: 'story.z2a', mo: 'ukazuje-na-divaka' },
-    { t: 1.5, text: 'story.z2b', mo: 'krci-ramena' },
+    { t: 0, text: 'story.z1a', mo: 'ukazuje-na-divaka' },
+    { t: 1.5, text: 'story.z1b', mo: 'krci-ramena' },
     { t: 3.6, text: 'story.chase', mo: 'skok-ruce-nahoru', akce: 'start' },
   ] },
   z3: { delka: 5.4, kroky: [
@@ -81,8 +83,20 @@ const el = (svg, html) => { svg.insertAdjacentHTML('beforeend', html); return sv
 const pozice = i => i < 0 ? START : ZASTAVKY[i];
 // cesta mezi dvěma místy: prohnutá čára (na Měsíc velký oblouk přes severní pól)
 function usek(a, b) {
+  if (b.pres) {
+    // přes okraj mapy: první půlka k pravému okraji (oblouk přes Asii), druhá od levého okraje k cíli
+    const R = 1040, L = -40, y = b.pres;
+    return `M${a.x},${a.y} Q${(a.x + R) / 2},${(a.y + y) / 2 + (b.ohyb ?? -18)} ${R},${y} M${L},${y} Q${(L + b.x) / 2},${(y + b.y) / 2} ${b.x},${b.y}`;
+  }
   const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 + (b.ohyb ?? -18);
   return `M${a.x},${a.y} Q${mx},${my} ${b.x},${b.y}`;
+}
+// bod na cestě z a do b (e = 0…1); úsek přes okraj mapy jde vpravo ven a zleva zpátky
+function naCeste(a, b, e, pres) {
+  if (!pres) return { x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e };
+  const R = 1060, L = -60;
+  if (e < 0.5) { const k = e * 2; return { x: a.x + (R - a.x) * k, y: a.y + (pres - a.y) * k }; }
+  const k = (e - 0.5) * 2; return { x: L + (b.x - L) * k, y: pres + (b.y - pres) * k };
 }
 
 /**
@@ -144,9 +158,11 @@ export function kresliMapu(svg, { hotovo, kdo, posun = null, kamaradi = false, k
     misto(hrac, a, adx, ady); misto(liska, la, ladx, lady);
     const krok = ted => {
       const k = Math.min(1, (ted - t0) / D), e = k * k * (3 - 2 * k), hop = -Math.abs(Math.sin(k * Math.PI * 4)) * 22;
-      hrac.setAttribute('transform', `translate(${a.x + adx + (b.x + bdx - a.x - adx) * e},${a.y + ady + (b.y + bdy - a.y - ady) * e + hop})`);
+      const ph = naCeste({ x: a.x + adx, y: a.y + ady }, { x: b.x + bdx, y: b.y + bdy }, e, b.pres && b !== a ? b.pres : 0);
+      hrac.setAttribute('transform', `translate(${ph.x},${ph.y + hop})`);
       const kl = Math.min(1, Math.max(0, (ted - t0 - 500) / 900)), el2 = kl * kl * (3 - 2 * kl);
-      liska.setAttribute('transform', `translate(${la.x + ladx + (lb.x + lbdx - la.x - ladx) * el2},${la.y + lady + (lb.y + lbdy - la.y - lady) * el2 - Math.abs(Math.sin(kl * Math.PI * 3)) * 16})`);
+      const pl = naCeste({ x: la.x + ladx, y: la.y + lady }, { x: lb.x + lbdx, y: lb.y + lbdy }, el2, lb.pres && lb !== la ? lb.pres : 0);
+      liska.setAttribute('transform', `translate(${pl.x},${pl.y - Math.abs(Math.sin(kl * Math.PI * 3)) * 16})`);
       if (k < 1 || kl < 1) requestAnimationFrame(krok); else hotovoAnim();
     };
     requestAnimationFrame(krok);

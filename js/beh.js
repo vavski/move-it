@@ -25,8 +25,9 @@ const T_STREDNI = ['blok1', 'blok1', 'blok2', 'nizkyVse', 'nizkyVse', 'vysokyVse
 export const LEVELY = [
   // 1. level hned naučí všechny čtyři pohyby (doleva/doprava, skok, dřep), ale pomalu a s velkými mezerami
   { ...ZB, jmeno: 'Kanada', svet: 0, cil: 300, rychlost: [9, 11], typy: ['mince', 'blok1', 'blok1', 'blok2', 'nizkyVse', 'nizky1', 'vysokyVse', 'vysoky1'], hustota: 1.25, navod: ['krok', 'skok', 'drep'] },
-  { ...ZB, jmeno: 'Sahara', svet: 1, cil: 380, rychlost: [10, 12.5], hustota: 1.1, typy: ['mince', 'blok1', 'blok2', 'nizkyVse', 'nizky1', 'vysokyVse', 'vysoky1'] },
-  { ...ZB, jmeno: 'Alpy', svet: 2, cil: 450, rychlost: [10, 13], hustota: 1.05, typy: ['mince', 'blok1', 'blok2', 'nizkyVse', 'nizky1', 'vysokyVse', 'vysokyVse', 'vysoky1', 'mix'] },
+  // 8. 12.: 2. a 3. level si prohodily krajinu (trasa kolem světa jde Kanada → Alpy → Sahara), obtížnost zůstala podle pořadí
+  { ...ZB, jmeno: 'Alpy', svet: 2, cil: 380, rychlost: [10, 12.5], hustota: 1.1, typy: ['mince', 'blok1', 'blok2', 'nizkyVse', 'nizky1', 'vysokyVse', 'vysoky1'] },
+  { ...ZB, jmeno: 'Sahara', svet: 1, cil: 450, rychlost: [10, 13], hustota: 1.05, typy: ['mince', 'blok1', 'blok2', 'nizkyVse', 'nizky1', 'vysokyVse', 'vysokyVse', 'vysoky1', 'mix'] },
   // 7. 12. zlehčeno podle statistik (4. 12.: ve 4. levelu 5 výher / 16 proher — skok obtížnosti oproti Alpám byl moc velký):
   // kratší trať, pomalejší, víc místa mezi řadami a bez řad „mix“. Dřív: Havaj 550 m [11, 14] T_VSE, Měsíc 600 m [11, 14.5] T_VSE.
   { ...ZB, jmeno: 'Havaj', svet: 3, cil: 470, rychlost: [10, 13], hustota: 1.1, typy: T_STREDNI },
@@ -551,19 +552,23 @@ export function vytvorBeh(ctx) {
       r.push(pas, zar);
     }
     if (druh === 'raketa') {
-      const g = new THREE.Group();
-      const telo = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.5, 2.2, 18), mat('#f4f4f8')); telo.position.y = 1.5;
-      const spicka = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.9, 18), mat('#e23b3b')); spicka.position.y = 3.05;
-      const okno = new THREE.Mesh(new THREE.CircleGeometry(0.2, 16), mat('#4fb6f0')); okno.position.set(0, 1.9, 0.47);
-      g.add(telo, spicka, okno);
-      for (let i = 0; i < 3; i++) {
-        const k = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.7, 0.55), mat('#e23b3b'));
-        const u = i * Math.PI * 2 / 3; k.position.set(Math.sin(u) * 0.5, 0.65, Math.cos(u) * 0.5); k.rotation.y = u; g.add(k);
-      }
-      const plamen = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1.1, 14), new THREE.MeshBasicMaterial({ color: '#ff9a1f' }));
-      plamen.rotation.x = Math.PI; plamen.position.y = -0.1; plamen.visible = false; g.add(plamen);
-      g.userData.plamen = plamen; g.position.set(2.4, 0, -5.2);
-      r.push(g);
+      // R[0] = Liščina raketa (červená), R[1] = druhá raketa pro hráče (modrá) — „Naštěstí je tu druhá raketa!“
+      const raketa = (barva, x, z) => {
+        const g = new THREE.Group();
+        const telo = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.5, 2.2, 18), mat('#f4f4f8')); telo.position.y = 1.5;
+        const spicka = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.9, 18), mat(barva)); spicka.position.y = 3.05;
+        const okno = new THREE.Mesh(new THREE.CircleGeometry(0.2, 16), mat('#4fb6f0')); okno.position.set(0, 1.9, 0.47);
+        g.add(telo, spicka, okno);
+        for (let i = 0; i < 3; i++) {
+          const k = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.7, 0.55), mat(barva));
+          const u = i * Math.PI * 2 / 3; k.position.set(Math.sin(u) * 0.5, 0.65, Math.cos(u) * 0.5); k.rotation.y = u; g.add(k);
+        }
+        const plamen = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1.1, 14), new THREE.MeshBasicMaterial({ color: '#ff9a1f' }));
+        plamen.rotation.x = Math.PI; plamen.position.y = -0.1; plamen.visible = false; g.add(plamen);
+        g.userData.plamen = plamen; g.position.set(x, 0, z);
+        return g;
+      };
+      r.push(raketa('#e23b3b', 2.4, -5.2), raketa('#2f7fe0', -3.0, -4.6));
     }
     for (const m of r) scene.add(m);
     return r;
@@ -638,7 +643,22 @@ export function vytvorBeh(ctx) {
     const k = Math.min(1, (t - 3.6) / 1.8);
     if (!s.utek) s.utek = lg.position.clone();
     if (d !== 'raketa') { lg.visible = true; lg.position.set(s.utek.x, 0, s.utek.z - k * 24); lg.rotation.set(0, 0, 0); hrajAnimaci(L, 'sprint', 0.1); }
-    else { R[0].position.y += dt * 14; R[0].userData.plamen.visible = true; }
+    else {
+      // Liška je pryč, hráč doběhne k druhé raketě, nastoupí a letí za ní
+      R[0].position.y += dt * 14; R[0].userData.plamen.visible = true;
+      const r2 = R[1], kb = Math.min(1, (t - 3.6) / 0.8);
+      g.position.set(-1.15 + (r2.position.x + 1.15) * kb, 0, r2.position.z * kb);
+      g.rotation.set(0, natoc(g, r2.position.x, r2.position.z), 0); hrajAnimaci(postava, 'sprint', 0.15);
+      g.visible = kb < 1;
+      const st = t - 4.5;
+      if (st > 0) {
+        r2.userData.plamen.visible = true; r2.userData.plamen.scale.y = 0.8 + Math.random() * 0.6; r2.position.y = st * st * 3.2;
+        s.dalsiPisek = (s.dalsiPisek ?? 0) - dt;
+        if (s.dalsiPisek <= 0) { jiskry.vystrel(new THREE.Vector3(r2.position.x, r2.position.y, r2.position.z), '#ffb03f', 10, 3, 0.5); s.dalsiPisek = 0.08; }
+      }
+      camera.position.copy(LUMP_KAM[0]); camera.lookAt(LUMP_KAM[1]);
+      return 0;
+    }
     g.rotation.set(0, 0, 0); hrajAnimaci(postava, 'sprint', 0.15);
     posuv = 9 * plynule(k);
     kameraMezi(LUMP_KAM, ZA_HRACEM, (t - 3.6) / 1.4);
@@ -754,6 +774,7 @@ export function vytvorBeh(ctx) {
       jiskry.skryj();
       Object.assign(hrac, { draha: 1, x: 0, y: 0, vy: 0, drep: false, drepKlavesa: 0, nesmrtelny: 0 });
       rychlost = 0; konecAnim = null;
+      if (idPostavy === 'liska') idPostavy = BEZCI[0].id;   // Liška je soupeřka — ve scénách nikdy neběží proti sobě
       api.nastavPostavu(idPostavy); postava.g.scale.setScalar(1); postava.g.visible = true;
       prepniSvet(svetI, true); scene.fog.near = 45; scene.fog.far = 150; vycistiDekorace();
       const liska = (BEZCI.find(b => b.id === 'liska') || BEZCI[0]).vytvor();
@@ -766,7 +787,7 @@ export function vytvorBeh(ctx) {
       scene.remove(scena.liska.g);
       for (const m of scena.rekvizity) scene.remove(m);
       for (const o of objekty) scene.remove(o.mesh); objekty.length = 0;
-      scena = null; podHracem.visible = true;
+      scena = null; podHracem.visible = true; postava.g.visible = true;
     },
     // konfety ze hvězd kolem hráče (oslava v cíli)
     ohnostroj() { jiskry.vystrel(new THREE.Vector3(postava.g.position.x, 2, 0), '#ffd23f', 40, 7, 1.2); jiskry.vystrel(new THREE.Vector3(postava.g.position.x, 2.4, 0), '#ff5ad8', 24, 6, 1.0); },

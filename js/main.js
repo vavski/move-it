@@ -111,7 +111,7 @@ $('obtiznostZpet').onclick = () => { SFX.klik(); $('obtiznost').classList.add('s
 
 // obrázek u levelu, ať dítě bez čtení pozná, co ho čeká
 const IKONY = {
-  beh: ['🌲', '🐪', '🏔️', '🌋', '🌙', '🌳', '🌃', '🌪️', '🧊', '🏆'],
+  beh: ['🌲', '🏔️', '🐪', '🌋', '🌙', '🌳', '🌃', '🌪️', '🧊', '🏆'],
   let: ['🏞️', '🌊', '🏜️', '🕳️', '🗿', '💨', '💃', '🎯', '⛈️', '🏆', '🌃'],
   koste: ['🌼', '🌊', '🏜️', '🗿', '💨', '💃', '⛈️', '🏆'],
 };
@@ -125,6 +125,7 @@ function ukazSkin() {
   const b = document.createElement('button'); b.className = 'tl';
   if (vybrany) { b.textContent = t('skin.selected'); b.className += ' tl-svetle'; b.disabled = true; }
   else if (ma) { b.textContent = t('skin.pick'); b.className += ' tl-zelene'; b.onclick = () => { ulozene.vybrany[rezimHry] = s.id; uloz(); SFX.klik(); ukazSkin(); }; }
+  else if (rezimHry === 'beh' && s.id === 'liska') { b.textContent = t('story.foxLocked'); b.className += ' tl-svetle'; b.disabled = true; }   // odměna za konec příběhu, nekupuje se
   else if (ulozene.mince >= s.cena) {
     b.innerHTML = `${t('skin.buy', { n: s.cena })} <span class="minc"></span>`; b.className += ' tl-zlute';
     b.onclick = () => { ulozene.mince -= s.cena; ulozene.skiny.push(s.id); ulozene.vybrany[rezimHry] = s.id; uloz(); SFX.koupe(); obnovPenezenku(); banner(t('skin.new'), '#ffd23f'); ukazSkin(); };
