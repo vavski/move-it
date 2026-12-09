@@ -2,8 +2,8 @@
 // Network-first for index.html so a new deploy is picked up quickly.
 // Precache local HTML/JS/icons; cache-on-fetch for CDN/fonts/MediaPipe
 // so a stale model cannot be baked in at install time.
-const SHELL = 'move-it-shell-v5';
-const RUNTIME = 'move-it-runtime-v5';
+const SHELL = 'move-it-shell-v6';
+const RUNTIME = 'move-it-runtime-v6';
 
 const SHELL_URLS = [
   './',
@@ -25,12 +25,28 @@ const SHELL_URLS = [
   './js/nahravani.js',
   './js/pribeh.js',
   './js/i18n-pribeh.js',
+  './js/hlas.js',
   './mapa/svet.webp',
   './mapa/karta-kanada.webp',
   './mapa/karta-sahara.webp',
   './mapa/karta-alpy.webp',
   './mapa/karta-havaj.webp',
   './mapa/karta-mesic.webp',
+  './mapa/karta-australie.webp',
+  './mapa/karta-cina.webp',
+  './mapa/karta-indie.webp',
+  './mapa/karta-egypt.webp',
+  './mapa/karta-amazonie.webp',
+  './mapa/zvire-los.webp',
+  './mapa/zvire-kozorozec.webp',
+  './mapa/zvire-velbloud.webp',
+  './mapa/zvire-zelva.webp',
+  './mapa/zvire-raketa.webp',
+  './mapa/zvire-klokan.webp',
+  './mapa/zvire-panda.webp',
+  './mapa/zvire-slon.webp',
+  './mapa/zvire-krokodyl.webp',
+  './mapa/zvire-tukan.webp',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-512-maskable.png',

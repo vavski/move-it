@@ -15,6 +15,13 @@ export const SVETY = [
   // nové světy (21. 11.): Les a Šumava už nevypadají stejně, Ledovec má vlastní led
   { jmeno: 'LES', nahore: '#5aa0b8', dole: '#e2f4d0', zem: '#4c8a3c', cesta: '#9a7650', okraj: '#5e4229', cara: '#e8d6a0', nizky: '#7a4a25', vysoky: '#ff9b2f', bedna: '#9a6a3a', hory: '#2f5a3a', mlha: '#cfe8c0', vzor: 'listi' },
   { jmeno: 'LEDOVEC', nahore: '#5fb4ff', dole: '#effaff', zem: '#e4f4ff', cesta: '#bfe6ff', okraj: '#8fc4e8', cara: '#ffffff', nizky: '#9fe0ff', vysoky: '#3d8bff', bedna: '#b8e4ff', hory: '#a9c8ea', mlha: '#e8f6ff', vzor: 'led', snih: true },
+  // 9. 12. geografie: každé místo má vlastní svět a v pozadí svou známou stavbu (postavKulisy)
+  { jmeno: 'HAVAJ', nahore: '#2fb8ff', dole: '#d8fbff', zem: '#f3dfa6', cesta: '#ead39a', okraj: '#c9a86a', cara: '#ffffff', nizky: '#8a5a2b', vysoky: '#ff6fa8', bedna: '#c9905a', hory: '#7fc9a0', mlha: '#d8fbff', vzor: 'pisek', horyV: [20, 50] },
+  { jmeno: 'AUSTRÁLIE', nahore: '#4fa8ff', dole: '#ffd9a8', zem: '#d9733a', cesta: '#c8622f', okraj: '#8a3f1c', cara: '#ffe6c0', nizky: '#7a3a1a', vysoky: '#2fb7a6', bedna: '#b8683a', hory: '#e0a070', mlha: '#ffd0a0', vzor: 'pisek', horyV: [12, 34] },
+  { jmeno: 'ČÍNA', nahore: '#ff9a6a', dole: '#ffe6c8', zem: '#6aa84f', cesta: '#b8a080', okraj: '#7a5a40', cara: '#ffe680', nizky: '#7a4a25', vysoky: '#e23b3b', bedna: '#a8743f', hory: '#7aa88a', mlha: '#ffdcc4', vzor: 'hlina', horyV: [50, 120] },
+  { jmeno: 'INDIE', nahore: '#5fc0ff', dole: '#fff1d0', zem: '#8fc85a', cesta: '#e0b070', okraj: '#a86a3a', cara: '#ffffff', nizky: '#8a5a2b', vysoky: '#ff7a3d', bedna: '#d08a4a', hory: '#9fc08a', mlha: '#fff1d0', vzor: 'hlina', horyV: [20, 50] },
+  { jmeno: 'EGYPT', nahore: '#58b4ff', dole: '#fff0c0', zem: '#f2cf7a', cesta: '#e8b860', okraj: '#b98a3c', cara: '#fff0c8', nizky: '#a8763f', vysoky: '#2f8fe0', bedna: '#d6a052', hory: '#f0c87a', mlha: '#fff0c0', vzor: 'pisek', horyV: [10, 26] },
+  { jmeno: 'AMAZONIE', nahore: '#4aa88a', dole: '#d8f5c8', zem: '#2f7a3a', cesta: '#8a6a40', okraj: '#4a3420', cara: '#e8d6a0', nizky: '#6a3a1a', vysoky: '#ffcc2f', bedna: '#8a5a2a', hory: '#1f5a3a', mlha: '#bfe8b0', vzor: 'hlina' },
 ];
 // Každý level přidá jednu novinku: nejdřív jen uhýbání, pak skok, dřep, nízká gravitace, jezdící bedny, tma, dvojité řady.
 // typy = jaké řady překážek se losují, hustota < 1 = řady blíž u sebe, navod = pohyb, který se v levelu naučí s panáčkem.
@@ -22,6 +29,21 @@ const T_VSE = ['blok1', 'blok1', 'blok2', 'nizkyVse', 'nizkyVse', 'vysokyVse', '
 const ZB = { hustota: 1, gravitace: 31, jezdi: 0, dvojita: 0, tma: 0, navod: [], lehke: ['mince', 'blok1'] };
 // bez 'mix' (dvě různé překážky v jedné řadě) — to byl ve 4. levelu největší zabiják
 const T_STREDNI = ['blok1', 'blok1', 'blok2', 'nizkyVse', 'nizkyVse', 'vysokyVse', 'vysokyVse', 'nizky1', 'vysoky1', 'mince', 'mince'];
+// Brána se zvířaty (9. 12.): v půlce levelu tři cedule nad drahami, dítě vběhne pod zvíře, které na tom místě žije.
+// navnady = zvířata, která tam opravdu nežijí (pozor: velbloud žije i v Číně, krokodýl i v Indii, kozorožec i v Egyptě…).
+const KVIZ = {
+  Kanada: ['los', ['velbloud', 'klokan', 'panda', 'tukan', 'slon']],
+  Alpy: ['kozorozec', ['velbloud', 'klokan', 'tukan', 'krokodyl', 'slon']],
+  Sahara: ['velbloud', ['los', 'panda', 'tukan', 'kozorozec', 'zelva']],
+  Havaj: ['zelva', ['los', 'velbloud', 'panda', 'kozorozec', 'klokan']],
+  'Měsíc': ['raketa', ['los', 'slon', 'panda', 'klokan', 'tukan']],
+  'Austrálie': ['klokan', ['los', 'panda', 'kozorozec', 'tukan', 'slon']],
+  'Čína': ['panda', ['klokan', 'los', 'tukan']],
+  Indie: ['slon', ['los', 'klokan', 'tukan']],
+  Egypt: ['krokodyl', ['los', 'panda', 'klokan', 'tukan']],
+  Amazonie: ['tukan', ['los', 'panda', 'klokan', 'velbloud', 'kozorozec']],
+};
+const michej = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 export const LEVELY = [
   // 1. level hned naučí všechny čtyři pohyby (doleva/doprava, skok, dřep), ale pomalu a s velkými mezerami
   { ...ZB, jmeno: 'Kanada', svet: 0, cil: 300, rychlost: [9, 11], typy: ['mince', 'blok1', 'blok1', 'blok2', 'nizkyVse', 'nizky1', 'vysokyVse', 'vysoky1'], hustota: 1.25, navod: ['krok', 'skok', 'drep'] },
@@ -30,13 +52,15 @@ export const LEVELY = [
   { ...ZB, jmeno: 'Sahara', svet: 1, cil: 450, rychlost: [10, 13], hustota: 1.05, typy: ['mince', 'blok1', 'blok2', 'nizkyVse', 'nizky1', 'vysokyVse', 'vysokyVse', 'vysoky1', 'mix'] },
   // 7. 12. zlehčeno podle statistik (4. 12.: ve 4. levelu 5 výher / 16 proher — skok obtížnosti oproti Alpám byl moc velký):
   // kratší trať, pomalejší, víc místa mezi řadami a bez řad „mix“. Dřív: Havaj 550 m [11, 14] T_VSE, Měsíc 600 m [11, 14.5] T_VSE.
-  { ...ZB, jmeno: 'Havaj', svet: 3, cil: 470, rychlost: [10, 13], hustota: 1.1, typy: T_STREDNI },
+  { ...ZB, jmeno: 'Havaj', svet: 8, cil: 470, rychlost: [10, 13], hustota: 1.1, typy: T_STREDNI },
   { ...ZB, jmeno: 'Měsíc', svet: 4, cil: 520, rychlost: [10.5, 13.5], hustota: 1.05, typy: T_STREDNI, gravitace: 16 },
-  { ...ZB, jmeno: 'Les', svet: 6, cil: 650, rychlost: [11.5, 15.5], typy: [...T_VSE, 'jezdi', 'jezdi', 'jezdi'] },
-  { ...ZB, jmeno: 'Noc', svet: 5, cil: 700, rychlost: [12, 16], typy: [...T_VSE, 'jezdi'], tma: 55 },
-  { ...ZB, jmeno: 'Písečná bouře', svet: 1, cil: 750, rychlost: [12.5, 16.5], typy: T_VSE, dvojita: 0.45, hustota: 0.9, tma: 110 },   // tma = písečný opar
-  { ...ZB, jmeno: 'Ledovec', svet: 7, cil: 850, rychlost: [14, 18.5], typy: [...T_VSE, 'jezdi', 'jezdi'], dvojita: 0.3, hustota: 0.85 },
-  { ...ZB, jmeno: 'Finále', svet: 3, cil: 1000, rychlost: [14, 19], typy: [...T_VSE, 'jezdi', 'jezdi'], dvojita: 0.4, hustota: 0.8, tma: 85 },
+  // 9. 12. kapitola 2 „Závod domů“ — místo starých levelů Les/Noc/Bouře/Ledovec/Finále (byly moc rychlé, 14–19 m/s).
+  // Obtížnost jen o kousek nad Měsícem a roste pomalu; novinka je bedna, která jezdí mezi drahami.
+  { ...ZB, jmeno: 'Austrálie', svet: 9, cil: 520, rychlost: [10.5, 13.5], hustota: 1.05, typy: T_STREDNI },
+  { ...ZB, jmeno: 'Čína', svet: 10, cil: 550, rychlost: [10.5, 14], hustota: 1.05, typy: [...T_STREDNI, 'jezdi'] },
+  { ...ZB, jmeno: 'Indie', svet: 11, cil: 570, rychlost: [11, 14], hustota: 1.0, typy: [...T_STREDNI, 'jezdi'] },
+  { ...ZB, jmeno: 'Egypt', svet: 12, cil: 600, rychlost: [11, 14.5], hustota: 1.0, typy: [...T_STREDNI, 'jezdi'] },
+  { ...ZB, jmeno: 'Amazonie', svet: 13, cil: 640, rychlost: [11, 14.5], hustota: 1.0, typy: [...T_STREDNI, 'jezdi', 'jezdi'] },
 ];
 export const NEKONECNY = { ...ZB, typy: T_VSE, jmeno: 'Nekonečný běh', svet: 0, cil: Infinity, rychlost: [10, 18], nekonecny: true };
 // Obtížnost nekonečného běhu (27. 11.): čím dál běžíš, tím je rychlejší, překážky hustší a častěji dvě řady za sebou.
@@ -113,7 +137,7 @@ export function vytvorBeh(ctx) {
     for (let i = 0; i < 16; i++) {
       const x = (i - 7.5) * 60 + nahoda(-20, 20);
       if (Math.abs(x) < 25) continue;
-      const v = nahoda(40, 110);
+      const v = nahoda(...(svet.horyV || [40, 110]));   // horyV = nízké kopce, ať je vidět stavba v pozadí
       const h = new THREE.Mesh(new THREE.ConeGeometry(nahoda(35, 60), v, 6), m);
       h.position.set(x, v / 2 - 5, nahoda(-330, -270)); h.rotation.y = Math.random() * 3; kulisy.add(h);
       if (svet.snih || (svetIndex === 0 && v > 90)) { const s = new THREE.Mesh(new THREE.ConeGeometry(v * 0.18, v * 0.3, 6), toon('#ffffff', { fog: false })); s.position.set(x, v - 5 - v * 0.15, h.position.z); kulisy.add(s); }
@@ -126,7 +150,62 @@ export function vytvorBeh(ctx) {
       const planeta = new THREE.Mesh(new THREE.SphereGeometry(60, 24, 16), toon('#6d8bff', { fog: false })); planeta.position.set(120, 140, -420); kulisy.add(planeta);
       const prstenec = new THREE.Mesh(new THREE.TorusGeometry(95, 5, 4, 40), toon('#c9b8ff', { fog: false })); prstenec.position.copy(planeta.position); prstenec.rotation.x = 1.2; kulisy.add(prstenec);
     }
+    pamatky();
     hvezdy.visible = !!svet.tmavy;
+  }
+  // známá stavba / místo daleko v pozadí (9. 12.): podle ní dítě pozná, kde běží
+  function pamatky() {
+    const T = (b, o = {}) => toon(b, { fog: false, ...o }), Z = -240;   // před horami z postavKulisy (ty jsou -330…-270)
+    const pridejK = (m, x, y, z = Z) => { m.position.set(x, y, z); kulisy.add(m); return m; };
+    switch (svetIndex) {
+      case 8: {   // Havaj: zelená sopka s obláčkem kouře, ne černá
+        pridejK(new THREE.Mesh(new THREE.CylinderGeometry(18, 90, 80, 9), T('#4f9a4f')), -110, 35);
+        pridejK(new THREE.Mesh(new THREE.CylinderGeometry(16, 19, 5, 9), T('#7a5a3a')), -110, 76);
+        for (let i = 0; i < 4; i++) pridejK(new THREE.Mesh(new THREE.SphereGeometry(9 + i * 3, 10, 8), T('#ffffff')), -110 + i * 11, 88 + i * 11);
+        break;
+      }
+      case 9: {   // Austrálie: Uluru, velká červená skála
+        const u = pridejK(new THREE.Mesh(new THREE.SphereGeometry(60, 18, 10), T('#c8401a')), 50, 0); u.scale.set(2.0, 0.75, 0.8);
+        break;
+      }
+      case 10: {   // Čína: Velká čínská zeď přes kopce, s věžemi
+        // zelený hřbet kopců a na něm světlá zeď se zuby a věžemi
+        const m = T('#e2cf9a'), v = T('#c9ad74'), kopec = T('#4f8a5a');
+        for (let i = 0; i < 32; i++) {
+          const x = -310 + i * 20, y = 22 + Math.sin(i * 0.5) * 16 + Math.sin(i * 0.19) * 10, z = Z - 20;
+          pridejK(new THREE.Mesh(new THREE.BoxGeometry(21, y, 30), kopec), x, y / 2 - 3, z);
+          pridejK(new THREE.Mesh(new THREE.BoxGeometry(21, 7, 6), m), x, y, z + 6);
+          for (const dx of [-7, 0, 7]) pridejK(new THREE.Mesh(new THREE.BoxGeometry(3.5, 3, 6), m), x + dx, y + 5, z + 6);
+          if (i % 5 === 2) pridejK(new THREE.Mesh(new THREE.BoxGeometry(11, 14, 11), v), x, y + 5, z + 6);
+        }
+        break;
+      }
+      case 11: {   // Indie: Tádž Mahal
+        const b = T('#fbf6ee'), x = 40;
+        pridejK(new THREE.Mesh(new THREE.BoxGeometry(80, 6, 60), b), x, 3);
+        pridejK(new THREE.Mesh(new THREE.BoxGeometry(52, 36, 40), b), x, 24);
+        pridejK(new THREE.Mesh(new THREE.SphereGeometry(19, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2), b), x, 42);
+        pridejK(new THREE.Mesh(new THREE.ConeGeometry(3, 12, 8), T('#e8c35a')), x, 66);
+        for (const dx of [-36, 36]) {
+          pridejK(new THREE.Mesh(new THREE.CylinderGeometry(2.6, 3.2, 56, 10), b), x + dx, 30, Z + 22);
+          pridejK(new THREE.Mesh(new THREE.SphereGeometry(4, 10, 8), b), x + dx, 60, Z + 22);
+        }
+        break;
+      }
+      case 12: {   // Egypt: tři pyramidy
+        const m = T('#e8bf6a');
+        [[-30, 70], [60, 95], [140, 55]].forEach(([x, v]) => { const p = pridejK(new THREE.Mesh(new THREE.ConeGeometry(v * 0.8, v, 4), m), x, v / 2 - 4); p.rotation.y = Math.PI / 4; });
+        break;
+      }
+      case 13: {   // Amazonie: obří stromy pralesa
+        for (let i = 0; i < 9; i++) {
+          const x = -240 + i * 60 + nahoda(-15, 15), v = nahoda(60, 100);
+          pridejK(new THREE.Mesh(new THREE.CylinderGeometry(3, 5, v, 6), T('#5a3a22')), x, v / 2 - 5, Z + 20);
+          pridejK(new THREE.Mesh(new THREE.SphereGeometry(nahoda(22, 32), 9, 7), T(vyber(['#2f7a3a', '#3f8f3f', '#1f6a34']))), x, v, Z + 20);
+        }
+        break;
+      }
+    }
   }
   function prepniSvet(i, hned = false) {
     svetIndex = i % SVETY.length; svet = SVETY[svetIndex];
@@ -214,7 +293,9 @@ export function vytvorBeh(ctx) {
   // ---- stav ----
   const hrac = { draha: 1, x: 0, y: 0, vy: 0, drep: false, drepKlavesa: 0, nesmrtelny: 0, srdce: 3, faze: 0 };
   let level = LEVELY[0], postava = null, rezim = 'klavesy';
-  let rychlost = 0, vzdalenost = 0, mince = 0, casHry = 0, dalsiRada = 0, otres = 0, branaPostavena = false, konecHlasen = false;
+  let rychlost = 0, vzdalenost = 0, mince = 0, casHry = 0, dalsiRada = 0, otres = 0, branaPostavena = false, konecHlasen = false, kviz = null;
+  const texZvirat = {};
+  const texZvirete = id => texZvirat[id] ||= new THREE.TextureLoader().load('mapa/zvire-' + id + '.webp', t => { t.colorSpace = THREE.SRGBColorSpace; });
   let obt = OBTIZNOSTI.stredni;
   const objekty = [], dekorace = [];
   let dalsiDekorace = 0;
@@ -222,6 +303,7 @@ export function vytvorBeh(ctx) {
   // ---- překážky podle světa ----
   // Tvar říká, co dělat: vysoká věc = uhni, nízká věc přes celou dráhu = skoč, tyč nahoře = dřepni.
   // Modely přírody (Kenney); dokud se nenačtou, jednoduché tvary z kódu.
+  const RUDA = { dirt: '#b8562a', grass: '#d9733a', _defaultMat: '#a8482a', stone: '#c2502a', stoneDark: '#8a3a1c' };   // rudá země Austrálie
   const SAND = { dirt: '#d9a35a', grass: '#e8c07a', _defaultMat: '#c98f4f', stone: '#e0b070', stoneDark: '#b8803f' };
   const LAVA = { barvy: { dirt: '#2a1f1f', _defaultMat: '#3a2a2a' }, sviti: { grass: '#ff6a00' } };
   const MESIC = { barvy: { dirt: '#7c7a93', _defaultMat: '#5e5c74' }, sviti: { grass: '#c58bff' } };
@@ -233,7 +315,10 @@ export function vytvorBeh(ctx) {
     const a = Math.random() < 0.5;
     switch (svetIndex) {
       case 0: return a ? kus('rock_tallA', { vyska: 1.95, sirka: 1.9 }) : kus('stump_oldTall', { vyska: 1.95, sirka: 1.6 });
-      case 1: return a ? kus('cactus_tall', { vyska: 2.5, sirka: 1.6 }) : kus('rock_tallB', { vyska: 1.95, sirka: 1.9, barvy: SAND });
+      case 1: case 8: case 12: return kus('rock_tallB', { vyska: 1.95, sirka: 1.9, barvy: SAND });   // 9. 12.: kaktusy rostou v Americe, ne na Sahaře (vzdělávací hra)
+      case 9: return kus('rock_tallB', { vyska: 1.95, sirka: 1.9, barvy: RUDA });
+      case 10: case 11: return a ? null : kus('stump_oldTall', { vyska: 1.95, sirka: 1.7 });
+      case 13: return a ? kus('stump_oldTall', { vyska: 1.95, sirka: 1.7, barvy: { woodBark: '#5a3a22' } }) : kus('mushroom_redTall', { vyska: 2.3, sirka: 1.8 });
       case 2: if (a) return kus('stone_tallA', { vyska: 1.95, sirka: 1.9, barvy: SNIH }); else { const g = snehulak(); g.scale.setScalar(1.05); return g; }
       case 3: return kus('rock_tallB', { vyska: 1.95, sirka: 1.9, ...LAVA });
       case 4: if (a) return kus('rock_tallA', { vyska: 1.95, sirka: 1.9, ...MESIC }); else { const g = krystal(); g.scale.setScalar(1.25); return g; }
@@ -245,8 +330,9 @@ export function vytvorBeh(ctx) {
   }
   function nizkySveta() {
     switch (svetIndex) {
-      case 0: case 5: case 6: return kus('log_large', { vyska: 0.84, sirka: 2.1 });
-      case 1: return kus('stone_largeC', { vyska: 0.7, sirka: 2.1, barvy: SAND });
+      case 0: case 5: case 6: case 10: case 11: case 13: return kus('log_large', { vyska: 0.84, sirka: 2.1 });
+      case 1: case 8: case 12: return kus('stone_largeC', { vyska: 0.7, sirka: 2.1, barvy: SAND });
+      case 9: return kus('stone_largeC', { vyska: 0.7, sirka: 2.1, barvy: RUDA });
       case 2: { const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.45, 1.2, 4, 10), snihMat); m.rotation.z = Math.PI / 2; m.position.y = 0.3; m.scale.y = 1.15; return obal(m); }   // sněhová závěj
       case 3: return kus('rock_largeB', { vyska: 0.8, sirka: 2.1, ...LAVA });
       case 4: return kus('rock_largeB', { vyska: 0.8, sirka: 2.1, ...MESIC });
@@ -255,7 +341,7 @@ export function vytvorBeh(ctx) {
     return null;
   }
   // tyč na dřep: dřevěná v lese, ledová s rampouchy v horách, rozžhavená na sopce, neonová na Měsíci
-  const STYL_TYCE = { 0: 'drevo', 6: 'drevo', 5: 'drevo', 2: 'led', 7: 'led', 3: 'lava', 4: 'neon', 1: 'pisek' };
+  const STYL_TYCE = { 0: 'drevo', 6: 'drevo', 5: 'drevo', 2: 'led', 7: 'led', 3: 'lava', 4: 'neon', 1: 'pisek', 8: 'pisek', 9: 'pisek', 10: 'drevo', 11: 'drevo', 12: 'pisek', 13: 'drevo' };
   // Nad tyčí je vysoký štít se šipkami dolů (22. 11.): dřív byla jen tyč a postava při skoku vypadala, že ji přeskočí.
   // Teď je z tvaru jasné, že jediná cesta je pod ní.
   const stitTex = (() => {
@@ -299,8 +385,20 @@ export function vytvorBeh(ctx) {
       const t = new THREE.Mesh(G.branaTyc, svit('#ff4d5e', 0.4)); t.position.y = 4.8; m.add(t);
       for (let i = 0; i < 8; i++) { const f = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.9, 0.52), toon(i % 2 ? '#111111' : '#ffffff')); f.position.set(-3.6 + i * 1.03, 4.8, 0.02); m.add(f); }
     }
-    if (typ !== 'mince' && typ !== 'hvezda') { obrys(m, 1.04); stin(m); }
-    m.position.x = typ === 'brana' ? 0 : DRAHY[draha]; m.position.z = z;
+    else if (typ === 'kviz') {
+      // tři cedule nad drahami jako u dálnice; pod každou se dá proběhnout
+      m = new THREE.Group(); navic.cedule = [];
+      const tram = new THREE.Mesh(new THREE.BoxGeometry(DRAHY[2] - DRAHY[0] + 4.4, 0.25, 0.25), toon('#ffffff')); tram.position.y = 4.55; m.add(tram);
+      for (const sx of [DRAHY[0] - 2.2, DRAHY[2] + 2.2]) { const s = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 4.6, 8), toon('#ffffff')); s.position.set(sx, 2.3, 0); m.add(s); }
+      navic.volby.forEach((id, i) => {
+        const c = new THREE.Group(); c.position.set(DRAHY[i], 3.35, 0);
+        const deska = new THREE.Mesh(new THREE.BoxGeometry(2.0, 2.0, 0.12), toon('#ffffff')); c.add(deska);
+        const obr = new THREE.Mesh(new THREE.PlaneGeometry(1.85, 1.85), new THREE.MeshBasicMaterial({ map: texZvirete(id), transparent: true, alphaTest: 0.1 })); obr.position.z = 0.07; c.add(obr);
+        m.add(c); navic.cedule.push(c);
+      });
+    }
+    if (typ !== 'mince' && typ !== 'hvezda' && typ !== 'kviz') { obrys(m, 1.04); stin(m); }
+    m.position.x = typ === 'brana' || typ === 'kviz' ? 0 : DRAHY[draha]; m.position.z = z;
     scene.add(m);
     objekty.push({ mesh: m, typ, draha, z, hotovo: false, ...navic });
   }
@@ -388,14 +486,23 @@ export function vytvorBeh(ctx) {
   const kd = (n, v, opt = {}) => () => kus(n, { vyska: v * nahoda(0.85, 1.2), ...opt });
   const taborak = () => { const g = kus('campfire_logs', { vyska: 0.35 }); if (!g) return null; const p = new THREE.Mesh(new THREE.ConeGeometry(0.35, 0.9, 6), svit('#ffb000', 1)); p.position.y = 0.5; g.add(p); return g; };
   const ledKrystal = () => { const g = new THREE.Group(); for (let i = 0; i < 3; i++) { const k = new THREE.Mesh(new THREE.OctahedronGeometry(nahoda(0.4, 0.9), 0), toon(vyber(['#bfe9ff', '#ffffff', '#8fd0ff']))); k.scale.y = 2; k.position.set(nahoda(-0.6, 0.6), 0.8, nahoda(-0.6, 0.6)); k.rotation.y = Math.random() * 3; g.add(k); } return g; };
+  // bambus a lampion (Čína)
+  const bambus = () => { const g = new THREE.Group(); for (let i = 0; i < 4; i++) { const v = nahoda(3.5, 6), k = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, v, 6), M('#7fbf4a')); k.position.set(nahoda(-0.5, 0.5), v / 2, nahoda(-0.5, 0.5)); g.add(k); const l = new THREE.Mesh(new THREE.ConeGeometry(0.4, 0.9, 5), M('#5aa83a')); l.position.set(k.position.x, v, k.position.z); g.add(l); } return g; };
+  const lampion = () => { const g = new THREE.Group(); const s = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.6, 6), M('#5a3a22')); s.position.y = 1.3; g.add(s); const l = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 10), svit('#ff3b2f', 0.8)); l.scale.y = 1.25; l.position.y = 2.75; g.add(l); return g; };
   const DEKORACE = {
     0: [[kd('tree_default', 4.4), 3], [kd('tree_oak', 3.8), 3], [kd('tree_detailed', 4.2), 2], [kd('tree_pineRoundA', 4.6), 2], [kd('plant_bushLarge', 0.9), 2], [kd('flower_redA', 0.7), 1], [kd('flower_yellowA', 0.55), 1], [kd('flower_purpleA', 0.6), 1], [kd('rock_smallA', 0.7), 1], [kd('mushroom_red', 0.6), 1]],
-    1: [[kd('cactus_tall', 3.2), 3], [kd('cactus_short', 1.8), 2], [kd('tree_palmTall', 5.5), 2], [kd('tree_palmBend', 5), 1], [kd('rock_largeA', 1.0, { barvy: SAND }), 2], [kd('statue_obelisk', 4.5, { barvy: SAND }), 1], [kd('statue_columnDamaged', 2.6, { barvy: SAND }), 1]],
+    1: [[kd('tree_palmTall', 5.5), 3], [kd('tree_palmBend', 5), 1], [kd('rock_largeA', 1.0, { barvy: SAND }), 2], [kd('statue_obelisk', 4.5, { barvy: SAND }), 1], [kd('statue_columnDamaged', 2.6, { barvy: SAND }), 1]],
     2: [[() => strom('#2f7a4a', true), 4], [kd('tree_pineTallA', 5, { barvy: { leafsDark: '#2f6a4a' } }), 2], [() => snehulak(), 1], [kd('stone_tallA', 2.2, { barvy: SNIH }), 1]],
     3: [[() => lavovyKamen(), 2], [kd('rock_tallB', 2.6, LAVA), 2], [kd('stump_oldTall', 2, { barvy: { woodBark: '#241a1a' } }), 1], [() => kamen('#3a2a2a'), 1]],
     4: [[() => krystal(), 3], [kd('rock_tallA', 2.2, MESIC), 2], [() => kamen('#6d6b82'), 1]],
     5: [[kd('tree_cone_dark', 5.2), 3], [kd('tree_pineTallC', 5.6), 2], [kd('tent_detailedClosed', 1.9), 1], [taborak, 1], [() => kamen('#3a3a4a'), 1]],
     6: [[kd('tree_tall_dark', 6.2), 3], [kd('tree_thin_dark', 5.2), 2], [kd('tree_fat', 4.2), 2], [kd('tree_plateau_fall', 4.6), 2], [kd('tree_default_fall', 5), 1], [kd('mushroom_redGroup', 1.1), 2], [kd('mushroom_tanTall', 1.4), 1], [kd('stump_roundDetailed', 0.6), 1], [kd('log_stack', 0.9), 1], [kd('grass_large', 0.6), 2]],
+    8: [[kd('tree_palmTall', 5.5), 4], [kd('tree_palmBend', 5), 3], [() => kvetiny(), 2], [kd('plant_bushLarge', 0.9), 1], [kd('rock_largeA', 0.8, { barvy: SAND }), 1]],
+    9: [[kd('rock_largeA', 1.2, { barvy: RUDA }), 3], [kd('plant_bushLarge', 0.8, { barvy: { leafsGreen: '#8a9a5a' } }), 2], [kd('tree_default', 4.2, { barvy: { leafsGreen: '#8fae7a' } }), 2], [() => kamen('#b8562a'), 1]],
+    10: [[bambus, 4], [lampion, 2], [kd('tree_oak', 3.6), 1], [() => kvetiny(), 1]],
+    11: [[kd('tree_palmTall', 5.5), 3], [kd('tree_fat', 4.2), 2], [() => kvetiny(), 2], [kd('plant_bushLarge', 0.9), 1]],
+    12: [[kd('tree_palmTall', 5.5), 3], [kd('statue_obelisk', 4.5, { barvy: SAND }), 1], [kd('rock_largeA', 1.0, { barvy: SAND }), 2]],
+    13: [[kd('tree_tall_dark', 6.2), 3], [kd('tree_fat', 4.6), 3], [kd('plant_bushLarge', 1.1), 2], [() => kvetiny(), 2], [kd('mushroom_redGroup', 1.1), 1]],
     7: [[kd('tree_pineSmallA', 3.2, { barvy: { leafsDark: '#cfe8f5', woodBarkDark: '#8aa8c0' } }), 2], [kd('stone_tallA', 2.4, { barvy: LED }), 2], [ledKrystal, 2], [() => snehulak(), 1]],
   };
   function dekorace1() {
@@ -409,7 +516,11 @@ export function vytvorBeh(ctx) {
     }
     switch (svetIndex) {
       case 0: { const r = Math.random(); return r < 0.45 ? strom() : r < 0.75 ? listnac() : r < 0.9 ? kvetiny() : kamen('#8d8d8d'); }
-      case 1: return Math.random() < 0.6 ? kaktus() : kamen('#c98f4f');
+      case 1: case 12: return kamen('#c98f4f');
+      case 8: case 11: return Math.random() < 0.6 ? kvetiny() : kamen('#c9a86a');
+      case 9: return kamen('#b8562a');
+      case 10: return bambus();
+      case 13: return Math.random() < 0.7 ? listnac() : strom('#1f6a34');
       case 2: return Math.random() < 0.78 ? strom('#2f7a4a', true) : snehulak();
       case 3: return Math.random() < 0.5 ? lavovyKamen() : kamen('#3a2a2a');
       case 5: return Math.random() < 0.7 ? strom('#1f4a3a') : kamen('#3a3a4a');
@@ -541,13 +652,14 @@ export function vytvorBeh(ctx) {
   const LUMP_KAM = [new THREE.Vector3(3.4, 2.4, 5.6), new THREE.Vector3(0.2, 1.0, -2.2)];
   const LUMP_SIROKO = [new THREE.Vector3(6, 4.6, 10), new THREE.Vector3(0, 1.2, -3)];
   const mat = c => new THREE.MeshLambertMaterial({ color: c });
-  function rekvizity(druh) {
+  // lp = barvy pro kapitolu 2 (pribeh.js ZASTAVKY[i].lp): stejná choreografie, jiné místo
+  function rekvizity(druh, lp = {}) {
     const r = [];
-    if (druh === 'koule') for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 10), mat('#ffffff')); m.visible = false; m.userData.t0 = 1.4 + i * 0.6; r.push(m); }
+    if (druh === 'koule') for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 10), mat(lp.barva || '#ffffff')); m.visible = false; m.userData.t0 = 1.4 + i * 0.6; r.push(m); }
     if (druh === 'lava') {
-      const pas = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.5), new THREE.MeshBasicMaterial({ color: '#ff5a14' }));
+      const pas = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.5), new THREE.MeshBasicMaterial({ color: lp.barva || '#ff5a14' }));
       pas.rotation.x = -Math.PI / 2; pas.position.set(0, 0.04, -3.4);
-      const zar = new THREE.Mesh(new THREE.PlaneGeometry(9, 0.5), new THREE.MeshBasicMaterial({ color: '#ffd23f' }));
+      const zar = new THREE.Mesh(new THREE.PlaneGeometry(9, 0.5), new THREE.MeshBasicMaterial({ color: lp.svit || '#ffd23f' }));
       zar.rotation.x = -Math.PI / 2; zar.position.set(0, 0.05, -3.4);
       r.push(pas, zar);
     }
@@ -574,7 +686,7 @@ export function vytvorBeh(ctx) {
     return r;
   }
   function lumparna(s, t, g, L, lg, dt) {
-    const d = s.druh, ak = postava.akce, R = s.rekvizity;
+    const d = s.druh, ak = postava.akce, R = s.rekvizity, lp = s.lp || {};
     let posuv = 0;
     g.position.set(-1.15, 0, 0);
     const blizko = d === 'lava' || d === 'raketa';   // Liška začíná vedle hráče, jinak čeká kus před ním
@@ -594,7 +706,7 @@ export function vytvorBeh(ctx) {
         // otočí se zády a hrabe: písek letí na hráče
         lg.rotation.set(0, 0, 0); hrajAnimaci(L, 'sprint', 0.1);
         s.dalsiPisek = (s.dalsiPisek ?? 0) - dt;
-        if (s.dalsiPisek <= 0) { jiskry.vystrel(new THREE.Vector3(lg.position.x - 0.4, 0.4, lg.position.z + 0.8), '#c98a3a', 24, 5.5, 0.8); s.dalsiPisek = 0.18; }
+        if (s.dalsiPisek <= 0) { jiskry.vystrel(new THREE.Vector3(lg.position.x - 0.4, 0.4, lg.position.z + 0.8), lp.barvy ? vyber(lp.barvy) : '#c98a3a', 24, 5.5, 0.8); s.dalsiPisek = 0.18; }
         hrajAnimaci(postava, t > 1.9 && ak.hit ? 'hit' : 'idle', 0.15);
       } else if (d === 'koule') {
         lg.rotation.set(0, natoc(lg, g.position.x, g.position.z), 0);
@@ -604,7 +716,7 @@ export function vytvorBeh(ctx) {
           const k = (t - m.userData.t0) / 0.6;
           if (k > -0.15 && k < 0) hod = 1;
           if (k < 0 || m.userData.hotovo) continue;
-          if (k >= 1) { m.userData.hotovo = true; m.visible = false; jiskry.vystrel(m.position, '#ffffff', 16, 4, 0.5); continue; }
+          if (k >= 1) { m.userData.hotovo = true; m.visible = false; jiskry.vystrel(m.position, lp.barva || '#ffffff', 16, 4, 0.5); continue; }
           m.visible = true;
           m.position.set(lg.position.x + (g.position.x - lg.position.x) * k, 1.1 + Math.sin(k * Math.PI) * 1.6, lg.position.z + (0.2 - lg.position.z) * k);
         }
@@ -617,7 +729,7 @@ export function vytvorBeh(ctx) {
         if (k < 1) { lg.rotation.set(0, 0, 0); hrajAnimaci(L, lg.position.y > 0.1 ? 'jump' : 'sprint', 0.1); }
         else { lg.rotation.set(0, natoc(lg, g.position.x, g.position.z), 0); hrajAnimaci(L, t > 3.0 && t < 3.5 ? 'jump' : 'idle', 0.15); }
         s.dalsiPisek = (s.dalsiPisek ?? 0) - dt;
-        if (s.dalsiPisek <= 0) { jiskry.vystrel(new THREE.Vector3((Math.random() - 0.5) * 6, 0.2, -3.4), '#ff8a1f', 6, 2.5, 0.5); s.dalsiPisek = 0.15; }
+        if (s.dalsiPisek <= 0) { jiskry.vystrel(new THREE.Vector3((Math.random() - 0.5) * 6, 0.2, -3.4), lp.svit || '#ff8a1f', 6, 2.5, 0.5); s.dalsiPisek = 0.15; }
         g.rotation.set(0, natoc(g, lg.position.x, lg.position.z), 0);
         hrajAnimaci(postava, 'idle', 0.2);
       } else if (d === 'raketa') {
@@ -768,7 +880,7 @@ export function vytvorBeh(ctx) {
     scene, camera, P, PRAH, analyzuj, dokonciKalibraci, pocty, trenink: false,
     // typ 'start' | 'cil'; svet = index prostředí (start v Kanadě, cíl na Měsíci)
     // typ 'lumpar' = lumpárna Lišky před levelem, druh viz lumparna()
-    zacniScenu(typ, idPostavy, svetI, druh = null) {
+    zacniScenu(typ, idPostavy, svetI, druh = null, lp = {}) {
       api.konecSceny();
       for (const o of objekty) scene.remove(o.mesh); objekty.length = 0;
       jiskry.skryj();
@@ -779,7 +891,7 @@ export function vytvorBeh(ctx) {
       prepniSvet(svetI, true); scene.fog.near = 45; scene.fog.far = 150; vycistiDekorace();
       const liska = (BEZCI.find(b => b.id === 'liska') || BEZCI[0]).vytvor();
       scene.add(liska.g);
-      scena = { typ, druh, t: 0, liska, brana: null, rekvizity: typ === 'lumpar' ? rekvizity(druh) : [] };
+      scena = { typ, druh, lp, t: 0, liska, brana: null, rekvizity: typ === 'lumpar' ? rekvizity(druh, lp) : [] };
       if (typ === 'cil') { pridej('brana', 1, -14); scena.brana = objekty[objekty.length - 1].mesh; }
     },
     konecSceny() {
@@ -804,6 +916,9 @@ export function vytvorBeh(ctx) {
       jiskry.skryj();
       Object.assign(hrac, { draha: 1, x: 0, y: 0, vy: 0, drep: false, drepKlavesa: 0, nesmrtelny: 0, srdce: 3 });
       rychlost = 0; vzdalenost = 0; mince = 0; casHry = 0; otres = 0; branaPostavena = false; konecHlasen = false;
+      const kv = !lv.nekonecny && KVIZ[lv.jmeno];
+      kviz = kv ? { z: Math.round(lv.cil * 0.5), zvire: kv[0], volby: [kv[0], ...michej([...kv[1]]).slice(0, 2)], postaveno: false } : null;
+      if (kviz) { michej(kviz.volby); kviz.volby.forEach(texZvirete); }
       api.nastavPostavu(idPostavy);
       postava.g.rotation.set(0, 0, 0); postava.g.scale.setScalar(1);
       prepniSvet(lv.svet, true);
@@ -866,7 +981,12 @@ export function vytvorBeh(ctx) {
         // nové řady, a před cílem brána
         const doCile = level.cil - vzdalenost;
         dalsiRada -= dz;
-        if (dalsiRada <= 0 && doCile > 120) { rada(-110); dalsiRada = (nahoda(12, 17) + rychlost * 0.4) * level.hustota; }   // mezery kratší než dřív (15–22), bez hluchých úseků
+        const predKvizem = kviz && !kviz.postaveno && vzdalenost > kviz.z - 132;   // ~20 m volno před bránou se zvířaty
+        if (dalsiRada <= 0 && doCile > 120 && !predKvizem) { rada(-110); dalsiRada = (nahoda(12, 17) + rychlost * 0.4) * level.hustota; }
+        if (kviz && !kviz.postaveno && vzdalenost >= kviz.z - 110) {
+          pridej('kviz', 1, -110, { volby: kviz.volby, spravna: kviz.volby.indexOf(kviz.zvire), zvire: kviz.zvire });
+          kviz.postaveno = true; dalsiRada = Math.max(dalsiRada, 20);   // a ~20 m volno za ní
+        }   // mezery kratší než dřív (15–22), bez hluchých úseků
         if (!branaPostavena && doCile <= 110) { pridej('brana', 1, -doCile); branaPostavena = true; }
 
         const ruka = rezim === 'kamera' && P.ruka;
@@ -875,6 +995,18 @@ export function vytvorBeh(ctx) {
           o.z += dz; o.mesh.position.z = o.z;
           if (o.typ === 'mince' || o.typ === 'hvezda') o.mesh.rotation.y += dt * 2.5;   // pomaleji, ať je obrázek na minci vidět
           if (o.jezdi) { const k = (Math.sin(casHry * 2.2 + o.jezdi.faze) + 1) / 2; o.mesh.position.x = DRAHY[o.jezdi.od] + (DRAHY[o.jezdi.do] - DRAHY[o.jezdi.od]) * k; }
+          if (o.typ === 'kviz') {
+            if (!o.ohlaseno && o.z > -60) { o.ohlaseno = true; ctx.kviz?.({ faze: 'otazka', zvire: o.zvire, misto: level.jmeno }); }
+            if (!o.hotovo && o.z > -0.3) {
+              o.hotovo = true;
+              const ok = hrac.draha === o.spravna;
+              o.cedule.forEach((c, j) => { if (j === o.spravna) c.scale.setScalar(1.25); else c.visible = false; });
+              if (ok) { mince += 5; SFX.hvezda(); jiskry.vystrel(new THREE.Vector3(DRAHY[o.spravna], 3.2, -0.5), '#ffd23f', 40, 7, 1.0); ctx.banner('+5', '#ffd23f'); }
+              else SFX.tik?.();
+              ctx.kviz?.({ faze: 'vysledek', ok, zvire: o.zvire, misto: level.jmeno });
+            }
+            if (o.hotovo) o.cedule[o.spravna].rotation.y += dt * 4;
+          } else
           if (o.typ === 'brana') { if (o.z > 0 && !konecHlasen) { konecHlasen = true; konecAnim = 'cheer'; SFX.vyhra(); jiskry.vystrel(new THREE.Vector3(hrac.x, 2, -1), '#ffd23f', 40, 7, 1.2); ctx.konec({ vyhra: true, mince, srdce: hrac.srdce, vzdalenost }); } }
           else if (!o.hotovo && Math.abs(o.z) < 0.7 && Math.abs(hrac.x - o.mesh.position.x) < 1.0) {
             if (o.typ === 'mince' && hrac.y < 1.6) { o.hotovo = true; mince++; SFX.mince(); jiskry.vystrel(o.mesh.position, '#ffd23f', 6, 3, 0.4); scene.remove(o.mesh); }
@@ -917,7 +1049,7 @@ export function vytvorBeh(ctx) {
     },
     skocNa(m) { vzdalenost = m; },
     // jen pro zkoušení: co je před hráčem
-    ladeni: () => ({ x: hrac.x, y: hrac.y, draha: hrac.draha, srdce: hrac.srdce, vzdalenost, konec: konecHlasen, pred: objekty.filter(o => !o.hotovo && o.z < 0.7 && o.z > -30).map(o => ({ typ: o.typ, x: o.mesh.position.x, z: o.z, jezdi: !!o.jezdi })) }),
+    ladeni: () => ({ x: hrac.x, y: hrac.y, draha: hrac.draha, srdce: hrac.srdce, vzdalenost, konec: konecHlasen, pred: objekty.filter(o => !o.hotovo && o.z < 0.7 && o.z > -30).map(o => ({ typ: o.typ, x: o.mesh.position.x, z: o.z, jezdi: !!o.jezdi, sp: o.spravna })) }),
     klavesaSim(code) { api.klavesa({ code, preventDefault() {} }); },
     ukoncit() { if (!konecHlasen) { konecHlasen = true; konecAnim = 'defeat'; SFX.prohra(); ctx.konec({ vyhra: false, mince, srdce: hrac.srdce, vzdalenost }); } },
   };

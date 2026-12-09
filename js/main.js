@@ -5,14 +5,23 @@ import { vytvorBeh, LEVELY as LV_BEH, NEKONECNY, KROKU_NA_METR } from './beh.js'
 import { vytvorLet, LEVELY as LV_LET, VOLNY, LEVELY_KOSTE, VOLNY_KOSTE } from './let.js';
 import { kresliPanacka, KROKY, UCINEK, KLAVESA } from './navod.js';
 import { stats, udalost } from './stats.js';
-import { ZASTAVKY, SCENY, kresliMapu, hledejNaMape, novaOtazka } from './pribeh.js';
+import { ZASTAVKY, KAPITOLY, SCENY, kresliMapu, hledejNaMape, novaOtazka } from './pribeh.js';
 import { nahravani } from './nahravani.js';
+import { mluv, ztlum } from './hlas.js';
 import { t, tn, jazyk, nastavJazyk, poZmene } from './i18n.js';
 import './pwa.js';
 
 const ctx = {
   konec: v => konecHry(v),
   banner: (t, b) => banner(t, b),
+  // brána se zvířaty v běhu: Mo se zeptá a pak řekne, kdo tam žije (děti nemusí číst)
+  kviz: k => {
+    const moon = k.zvire === 'raketa', zv = t('zv.' + k.zvire);
+    if (k.faze === 'otazka') { mluv(moon ? t('quiz.qMoon') : t('quiz.q', { misto: tn(k.misto) }), true); return; }
+    mluv(moon ? t(k.ok ? 'quiz.okMoon' : 'quiz.noMoon') : t(k.ok ? 'quiz.ok' : 'quiz.no', { zvire: zv }), true);
+    if (!k.ok) banner(zv.toUpperCase(), '#ffffff');
+    udalost('beh/kviz-' + k.zvire + (k.ok ? '-ok' : '-vedle'), 'Brána se zvířaty: ' + k.zvire + (k.ok ? ' ok' : ' vedle'));
+  },
   zasah: () => { $('zasah').style.opacity = 1; setTimeout(() => $('zasah').style.opacity = 0, 250); },
 };
 const beh = vytvorBeh(ctx);
@@ -75,8 +84,8 @@ function naLevely(rz = rezimHry) {
   $('levelyNadpis').textContent = t(r.nazev);
   const seznam = $('levelySeznam'); seznam.innerHTML = '';
   const hv = ulozene.hvezdy[rz] || [];
-  // běh: jen levely kapitoly 1 (zbytek přijde s kapitolou 2), vždy popořadě — další se odemkne až po výhře předchozího
-  const levely = rz === 'beh' ? r.levely.slice(0, ZASTAVKY.length) : r.levely;
+  // běh: jen levely odemčených kapitol, vždy popořadě — další se odemkne až po výhře předchozího
+  const levely = rz === 'beh' ? r.levely.slice(0, viditelne()) : r.levely;
   levely.forEach((lv, i) => {
     const b = document.createElement('button'); b.className = 'lvl';
     const odemceno = i < ulozene.odemceno[rz];
@@ -111,7 +120,7 @@ $('obtiznostZpet').onclick = () => { SFX.klik(); $('obtiznost').classList.add('s
 
 // obrázek u levelu, ať dítě bez čtení pozná, co ho čeká
 const IKONY = {
-  beh: ['🌲', '🏔️', '🐪', '🌋', '🌙', '🌳', '🌃', '🌪️', '🧊', '🏆'],
+  beh: ['🌲', '🏔️', '🐪', '🏝️', '🌙', '🦘', '🐼', '🐘', '🐊', '🦜'],
   let: ['🏞️', '🌊', '🏜️', '🕳️', '🗿', '💨', '💃', '🎯', '⛈️', '🏆', '🌃'],
   koste: ['🌼', '🌊', '🏜️', '🗿', '💨', '💃', '⛈️', '🏆'],
 };
@@ -214,7 +223,11 @@ function napovedaObrazky() {
 // Mapa světa s 5 zastávkami (levely 1–5 běhu), scéna na startu a v cíli, pak háček na kapitolu 2.
 // Postup se počítá z hvězd, takže kdo už levely dohrál dřív, nezačíná znovu.
 const pribeh = () => ulozene.pribeh ||= { start: false, cil: false };
-const hotovoZastavek = () => { const h = ulozene.hvezdy.beh || []; let n = 0; while (n < ZASTAVKY.length && h[ZASTAVKY[n].level] > 0) n++; return n; };
+// kapitola 2 se odemkne rodičovskou branou na konci kapitoly 1 (p.kap2); kapitola 3 zatím jen měří zájem
+const viditelne = () => pribeh().kap2 ? KAPITOLY[1].do : KAPITOLY[0].do;
+const kapitolaZastavky = i => KAPITOLY.findIndex(k => i >= k.od && i < k.do);
+const cilVidel = k => k === 0 ? pribeh().cil : pribeh().cil2;
+const hotovoZastavek = () => { const h = ulozene.hvezdy.beh || [], v = viditelne(); let n = 0; while (n < v && h[ZASTAVKY[n].level] > 0) n++; return n; };
 const pribehUdalost = co => udalost('pribeh/beh/' + co, 'Příběh běhu: ' + co);
 // karta = zastávka, jejíž pohlednici ukázat po doběhnutí figurky (jen poprvé); potom = co dál (např. háček)
 function naMapu(posun = null, { karta = posun, potom = null } = {}) {
@@ -227,9 +240,10 @@ function naMapu(posun = null, { karta = posun, potom = null } = {}) {
   p.karty ||= ZASTAVKY.map((_, i) => i).filter(i => i < n && i !== karta);
   // pohlednice, která se nepřipnula (zavřel se prohlížeč, odešlo se z hledání), se při dalším otevření mapy nabídne znovu
   if (karta === null) { const chybi = ZASTAVKY.findIndex((_, i) => i < n && !p.karty.includes(i)); if (chybi >= 0) karta = chybi; }
-  const anim = kresliMapu($('mapaSvg'), { hotovo: n, kdo: ulozene.kdo, posun, kamaradi: p.cil, karty: p.karty, naZastavku: i => { SFX.klik(); spustZastavku(i); } });
-  if (n < ZASTAVKY.length) { b.textContent = t('story.play'); b.onclick = () => { SFX.klik(); spustZastavku(n); }; }
-  else if (!p.cil) { b.textContent = t('story.finish'); b.onclick = () => { SFX.klik(); spustScenu('cil'); }; }
+  const v = viditelne(), kap = p.kap2 ? 1 : 0;   // poslední odemčená kapitola
+  const anim = kresliMapu($('mapaSvg'), { hotovo: n, viditelne: v, kdo: ulozene.kdo, posun, kamaradi: n >= v, karty: p.karty, naZastavku: i => { SFX.klik(); spustZastavku(i); } });
+  if (n < v) { b.textContent = t('story.play'); b.onclick = () => { SFX.klik(); spustZastavku(n); }; }
+  else if (!cilVidel(kap)) { b.textContent = t('story.finish'); b.onclick = () => { SFX.klik(); spustScenu(KAPITOLY[kap].cil); }; }
   else { b.textContent = t('story.next'); b.onclick = () => { SFX.klik(); ukazHacek(); }; }
   anim.then(() => {
     if (stav !== 'mapa') return;
@@ -245,7 +259,7 @@ function ukazPohlednici(i, potom) {
   $('pohlIkona').textContent = z.ikona;
   $('pohlMisto').textContent = tn(LV_BEH[z.level].jmeno);
   $('pohlKontinent').textContent = t(z.kontinent);
-  o.classList.remove('skryt');
+  o.classList.remove('skryt'); mluv(tn(LV_BEH[z.level].jmeno) + '!', true);
   SFX.hvezda?.();
   pribehUdalost('pohlednice-' + (i + 1));
   $('btnPohlednice').onclick = () => { SFX.klik(); o.classList.add('skryt'); najdiNaMape(i, potom); };
@@ -254,21 +268,21 @@ function ukazPohlednici(i, potom) {
 function najdiNaMape(i, potom) {
   const z = ZASTAVKY[i];
   $('hledImg').src = 'mapa/karta-' + z.karta + '.webp';
-  $('hledText').textContent = t('story.where');
+  $('hledText').textContent = t('story.where'); mluv(t('story.where'), true);
   $('hledani').classList.remove('skryt', 'nasel'); $('mapa').classList.add('hleda');
   hledejNaMape($('mapaSvg'), i, {
     chyba: () => { SFX.tik(); },
     spravne: chyb => {
       SFX.kruh(); setTimeout(() => SFX.hvezda(), 250);
       $('hledText').textContent = '✓ ' + tn(LV_BEH[z.level].jmeno) + ' · ' + t(z.kontinent);
-      $('hledani').classList.add('nasel');
+      $('hledani').classList.add('nasel'); mluv(tn(LV_BEH[z.level].jmeno) + '. ' + t(z.kontinent) + '.', true);
       pribehUdalost('najdi-' + (i + 1) + (chyb ? '-napodruhe' : '-hned'));
       const p = pribeh(); if (!p.karty.includes(i)) p.karty.push(i); uloz();
       setTimeout(() => {
         $('hledani').classList.add('skryt'); $('mapa').classList.remove('hleda');
         if (stav !== 'mapa') return;
         naMapu(null, { karta: null }); potom?.();
-      }, 1800);
+      }, 2400);
     },
   });
 }
@@ -284,18 +298,19 @@ function spustScenu(typ, zastavka = null) {
   audio();
   stav = 'scena'; rezimHry = 'beh'; pribehovy = true;
   scena = { typ, zastavka, t: 0, i: -1, sc: SCENY[typ] };
-  if (zastavka !== null) { const z = ZASTAVKY[zastavka]; beh.zacniScenu('lumpar', ulozene.vybrany.beh, LV_BEH[z.level].svet, z.lumparna); }
+  if (zastavka !== null) { const z = ZASTAVKY[zastavka]; beh.zacniScenu('lumpar', ulozene.vybrany.beh, LV_BEH[z.level].svet, z.lumparna, z.lp); }
   else if (typ === 'start') beh.zacniScenu('start', ulozene.vybrany.beh, 0);
-  else beh.zacniScenu('cil', ulozene.vybrany.beh, 4, typ === 'finale' ? 'kamaradi' : 'odveta');   // finale = úplný konec příběhu
+  // cíl kapitoly se odehraje v krajině její poslední zastávky (Měsíc, Amazonie); finale = úplný konec příběhu
+  else beh.zacniScenu('cil', ulozene.vybrany.beh, typ === 'cil2' ? LV_BEH[ZASTAVKY[KAPITOLY[1].do - 1].level].svet : LV_BEH[ZASTAVKY[KAPITOLY[0].do - 1].level].svet, typ === 'finale' ? 'kamaradi' : 'odveta');
   ukaz('scena'); $('scenaText').textContent = '';
-  hrajHudbu(typ === 'cil' || typ === 'finale' ? 'vyhra' : 'beh');
+  hrajHudbu(typ === 'cil' || typ === 'cil2' || typ === 'finale' ? 'vyhra' : 'beh');
   pribehUdalost('scena-' + typ);
 }
 function aktualizujScenu(dt) {
   const s = scena; s.t += dt;
   while (s.i + 1 < s.sc.kroky.length && s.t >= s.sc.kroky[s.i + 1].t) {
     const k = s.sc.kroky[++s.i];
-    $('scenaText').textContent = t(k.text);
+    $('scenaText').textContent = t(k.text); mluv(t(k.text));
     const mo = $('scenaMo'); mo.src = 'mo/' + k.mo + '.webp';
     mo.classList.remove('hop'); void mo.offsetWidth; mo.classList.add('hop');
     $('scenaBublina').classList.remove('hop'); void $('scenaBublina').offsetWidth; $('scenaBublina').classList.add('hop');
@@ -308,7 +323,7 @@ function aktualizujScenu(dt) {
 function pridejLisku() { if (!ulozene.skiny.includes('liska')) { ulozene.skiny.push('liska'); uloz(); } }
 function konecSceny() {
   if (!scena) return;
-  const typ = scena.typ, zi = scena.zastavka; scena = null;
+  const typ = scena.typ, zi = scena.zastavka; scena = null; ztlum();
   beh.konecSceny();
   if (zi !== null) {
     const p = pribeh(); (p.lumparny ||= []).includes(zi) || p.lumparny.push(zi); uloz();
@@ -316,14 +331,30 @@ function konecSceny() {
   }
   else if (typ === 'start') { pribeh().start = true; uloz(); pribehovy = true; spustLevel(ZASTAVKY[0].level).then(() => { if (stav === 'scena') naMapu(); }); }   // kamera nešla → zpět na mapu
   else if (typ === 'finale') { pridejLisku(); uloz(); naMapu(); }   // Liška se k postavám přidá až na úplném konci příběhu
-  else { pribeh().cil = true; uloz(); naMapu(null, { karta: ZASTAVKY.length - 1, potom: ukazHacek }); }
+  else if (typ === 'cil2') { pribeh().cil2 = true; uloz(); naMapu(null, { karta: KAPITOLY[1].do - 1, potom: ukazHacek }); }
+  else { pribeh().cil = true; uloz(); naMapu(null, { karta: KAPITOLY[0].do - 1, potom: ukazHacek }); }
 }
 $('scenaPreskoc').onclick = () => { SFX.klik(); konecSceny(); };
 // ---- háček a rodičovská brána: tlačítko nic neprodává, jen měří zájem ----
+const hacekKap3 = () => !!pribeh().kap2;   // kapitola 2 už je odemčená → háček láká na kapitolu 3
 function ukazHacek() {
   const h = $('hacek'); h.classList.remove('skryt');
   $('hacekObsah').classList.remove('skryt'); $('hacekBrana').classList.add('skryt'); $('hacekDiky').classList.add('skryt');
-  pribehUdalost('hacek');
+  $('hacekTitul').textContent = t(hacekKap3() ? 'story.hookTitle3' : 'story.hookTitle');
+  $('hacekText').textContent = t(hacekKap3() ? 'story.hookBody3' : 'story.hookBody');
+  $('btnOdemknout').textContent = t(hacekKap3() ? 'story.unlock3' : 'story.unlock');
+  pribehUdalost(hacekKap3() ? 'hacek3' : 'hacek');
+}
+function odemkniKapitolu2() {
+  const p = pribeh(); if (p.kap2) return;
+  p.kap2 = true;
+  // levely 6–10 byly dřív jiné (Les, Noc…) — staré hvězdy by kapitolu 2 rovnou „dohrály“
+  const h = ulozene.hvezdy.beh ||= [];
+  for (let i = KAPITOLY[1].od; i < KAPITOLY[1].do; i++) h[ZASTAVKY[i].level] = 0;
+  ulozene.odemceno.beh = Math.min(ulozene.odemceno.beh || 1, ZASTAVKY[KAPITOLY[1].od].level + 1);
+  p.karty = (p.karty || []).filter(i => i < KAPITOLY[1].od);
+  p.lumparny = (p.lumparny || []).filter(i => i < KAPITOLY[1].od);
+  uloz();
 }
 function novaBrana(chyba = false) {
   const o = novaOtazka();
@@ -335,6 +366,12 @@ function novaBrana(chyba = false) {
     b.onclick = () => {
       SFX.klik();
       if (m !== o.spravne) { novaBrana(true); return; }
+      if (!hacekKap3()) {
+        pribehUdalost('odemknout-kap2');
+        odemkniKapitolu2(); $('hacek').classList.add('skryt'); SFX.koupe?.();
+        banner(t('story.ch2open'), '#ffd23f'); naMapu();
+        return;
+      }
       pribehUdalost('odemknout-rodic');
       $('hacekBrana').classList.add('skryt'); $('hacekDiky').classList.remove('skryt');
     };
@@ -431,7 +468,7 @@ function konecHry(v) {
     : (levelIndex < 0 ? t('res.flyEndless', { k: v.kruhy }) : t('res.fly', { k: v.kruhy, n: lv.kruhu }) + (v.vyhra ? '' : t('res.flyNeed', { n: lv.potreba })));
   $('vysMince').textContent = v.mince;
   $('vysRekord').textContent = rekordText;
-  let dalsiOk = levelIndex >= 0 && v.vyhra && levelIndex + 1 < (rezimHry === 'beh' ? ZASTAVKY.length : r.levely.length);
+  let dalsiOk = levelIndex >= 0 && v.vyhra && levelIndex + 1 < (rezimHry === 'beh' ? viditelne() : r.levely.length);
   dalsiAkce = null;
   $('btnDalsi').textContent = t('res.next');
   $('btnNaLevely').textContent = t(pribehovy ? 'story.toMap' : 'res.levels');
@@ -440,7 +477,8 @@ function konecHry(v) {
     if (zi >= 0 && v.vyhra) {
       pribehUdalost('zastavka-' + (zi + 1));
       dalsiOk = true;
-      if (zi === ZASTAVKY.length - 1 && !pribeh().cil) { $('btnDalsi').textContent = t('story.finish'); dalsiAkce = () => spustScenu('cil'); }
+      const kap = kapitolaZastavky(zi);
+      if (zi === KAPITOLY[kap].do - 1 && !cilVidel(kap)) { $('btnDalsi').textContent = t('story.finish'); dalsiAkce = () => spustScenu(KAPITOLY[kap].cil); }
       else { $('btnDalsi').textContent = t('story.toMap'); dalsiAkce = () => naMapu(zi); }
     } else if (zi >= 0) dalsiOk = false;
   }
@@ -527,7 +565,7 @@ $('btnDalsi').onclick = () => dalsiAkce ? dalsiAkce() : spustLevel(levelIndex + 
 $('btnNaLevely').onclick = () => { nahravani.zrus(); pribehovy ? naMapu() : naLevely(); };
 $('btnVideo').onclick = () => { SFX.klik(); const lv = levelIndex < 0 ? 'free' : levelIndex + 1; nahravani.uloz(`move-it-${rezimHry}-${lv}`); };
 $('konecHry').onclick = () => ukonci();
-$('zvuk').onclick = () => { audio(); $('zvuk').textContent = prepniZvuk() ? '♪' : '✕'; };
+$('zvuk').onclick = () => { audio(); $('zvuk').textContent = prepniZvuk() ? '♪' : (ztlum(), '✕'); };
 $('zvuk').textContent = ulozene.zvuk ? '♪' : '✕';
 // celá obrazovka: bez horní lišty prohlížeče. Na telefonu se zapne sama při prvním dotyku,
 // na počítači tlačítkem ⛶. iPhone to v prohlížeči neumí — tam pomůže „Přidat na plochu“ (aplikace je bez lišty).
@@ -555,7 +593,7 @@ function ukonci() {
   pribehovy ? naMapu() : naLevely();
 }
 addEventListener('keydown', e => {
-  if (e.code === 'KeyM') { audio(); $('zvuk').textContent = prepniZvuk() ? '♪' : '✕'; return; }
+  if (e.code === 'KeyM') { audio(); $('zvuk').textContent = prepniZvuk() ? '♪' : (ztlum(), '✕'); return; }
   if (e.code === 'Escape') { if (stav === 'hra' || stav === 'odpocet' || stav === 'cekam') ukonci(); else if (stav === 'scena') konecSceny(); else if (stav === 'levely' || stav === 'mapa') naDomu(); return; }
   if (stav === 'vysledek' && (e.code === 'Enter' || e.code === 'Space')) { spustLevel(levelIndex); return; }
   if (stav === 'hra' || stav === 'odpocet') R().api.klavesa(e);

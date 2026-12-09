@@ -15,23 +15,27 @@ import { LEVELY } from './beh.js';
 // Podklad je namalovaná mapa mapa/svet.webp (bez textu, ať funguje ve všech jazycích); souřadnice sedí na ni.
 // ohyb = jak moc se trasa k zastávce prohne (záporně nahoru); karta = pohlednice v mapa/karta-*.webp;
 // kp = kam se na mapě připne malá pohlednice (posun levého horního rohu od zastávky); hled = střed kroužku
-// při hledání na mapě, když namalované místo není přesně pod zastávkou.
+// při hledání na mapě, když namalované místo není přesně pod zastávkou; sl = posun samolepky zvířete (výchozí vpravo nahoře).
 export const START = { x: 300, y: 186 };
 export const ZASTAVKY = [
   { level: 0, x: 215, y: 150, ikona: '🌲', ohyb: -30, karta: 'kanada', kontinent: 'story.amNorth', kp: [-112, -78] },
-  { level: 1, x: 521, y: 206, ikona: '🏔️', ohyb: -60, karta: 'alpy', lumparna: 'koule', kontinent: 'story.europe', kp: [6, -96] },
-  { level: 2, x: 475, y: 290, ikona: '🐪', ohyb: 10, karta: 'sahara', lumparna: 'pisek', kontinent: 'story.africa', kp: [-118, -4] },
-  { level: 3, x: 62, y: 262, ikona: '🌋', ohyb: -50, pres: 250, karta: 'havaj', lumparna: 'lava', kontinent: 'story.pacific', kp: [-40, 64] },
+  { level: 1, x: 521, y: 206, ikona: '🏔️', ohyb: -60, karta: 'alpy', lumparna: 'koule', kontinent: 'story.europe', kp: [6, -96], sl: [-86, -44] },
+  { level: 2, x: 475, y: 290, ikona: '🐪', ohyb: 10, karta: 'sahara', lumparna: 'pisek', kontinent: 'story.africa', kp: [-118, -4], sl: [-27, 52] },
+  { level: 3, x: 62, y: 262, ikona: '🏝️', ohyb: -100, pres: 150, karta: 'havaj', lumparna: 'lava', kontinent: 'story.pacific', kp: [-40, 64] },
   { level: 4, x: 900, y: 104, ikona: '🌙', ohyb: -260, karta: 'mesic', lumparna: 'raketa', kontinent: 'story.space', kp: [-128, -86], hled: [936, 52] },
+  // kapitola 2 „Závod domů“ (9. 12.): z Měsíce zpátky na Zemi a pořád na západ — Austrálie, Asie, Afrika, Jižní Amerika
+  { level: 5, x: 842, y: 448, ikona: '🦘', ohyb: 0, karta: 'australie', lumparna: 'pisek', lp: { barvy: ['#c2502a', '#e07a3a'] }, kontinent: 'story.australia', kp: [-118, 10] },
+  { level: 6, x: 772, y: 244, ikona: '🐼', ohyb: -10, karta: 'cina', lumparna: 'pisek', lp: { barvy: ['#ff3b5c', '#ffd23f', '#4ff3ff', '#b06bff'] }, kontinent: 'story.asia', kp: [36, -20] },
+  { level: 7, x: 672, y: 300, ikona: '🐘', ohyb: -20, karta: 'indie', lumparna: 'koule', lp: { barva: '#ffb02e' }, kontinent: 'story.asia', kp: [-40, 40] },
+  { level: 8, x: 566, y: 262, ikona: '🐊', ohyb: -20, karta: 'egypt', lumparna: 'lava', lp: { barva: '#2f9fe8', svit: '#7fd4ff' }, kontinent: 'story.africa', kp: [-10, 60] },
+  { level: 9, x: 318, y: 346, ikona: '🦜', ohyb: 70, karta: 'amazonie', lumparna: 'koule', lp: { barva: '#7a4a25' }, kontinent: 'story.amSouth', kp: [-120, 10], sl: [22, 18] },
 ];
-// kapitola 2 — na mapě zamčená; zatím prázdné kontinenty (Jižní Amerika, Asie, Austrálie, Grónsko)
-export const KAPITOLA2 = [
-  { level: 5, x: 312, y: 352, ikona: '🌳' },
-  { level: 6, x: 870, y: 212, ikona: '🌃' },
-  { level: 7, x: 598, y: 270, ikona: '🌪️' },
-  { level: 8, x: 380, y: 66, ikona: '🧊' },
-  { level: 9, x: 858, y: 446, ikona: '🏆' },
-];
+// zvíře / věc pro samolepku na mapě (mapa/zvire-*.webp), stejné pořadí jako ZASTAVKY
+export const ZVIRATA_ZASTAVEK = ['los', 'kozorozec', 'velbloud', 'zelva', 'raketa', 'klokan', 'panda', 'slon', 'krokodyl', 'tukan'];
+// kapitoly: od–do = indexy zastávek, cil = scéna na konci
+export const KAPITOLY = [{ od: 0, do: 5, cil: 'cil' }, { od: 5, do: 10, cil: 'cil2' }];
+// kapitola 3 — na mapě zatím jen zamčené tečky: Antarktida, New York, Island, Paříž
+export const KAPITOLA3 = [{ x: 640, y: 530 }, { x: 278, y: 206 }, { x: 424, y: 112 }, { x: 494, y: 176 }];
 
 // Scény: t = vteřina, kdy se ukáže bublina Mo; mo = obrázek z mo/; akce = co se při tom stane (main.js)
 export const SCENY = {
@@ -63,6 +67,12 @@ export const SCENY = {
     { t: 1.5, text: 'story.z4b', mo: 'krci-ramena' },
     { t: 3.6, text: 'story.z4c', mo: 'skok-ruce-nahoru', akce: 'start' },
   ] },
+  // kapitola 2: lumpárny používají stejné choreografie jako kapitola 1, jen s jinými barvami a věcmi (ZASTAVKY[i].lp)
+  ...Object.fromEntries([5, 6, 7, 8, 9].map(i => ['z' + i, { delka: 5.4, kroky: [
+    { t: 0, text: `story.z${i}a`, mo: 'ukazuje-na-divaka' },
+    { t: 1.5, text: `story.z${i}b`, mo: 'krci-ramena' },
+    { t: 3.6, text: 'story.chase', mo: 'skok-ruce-nahoru', akce: 'start' },
+  ] }])),
   // konec kapitoly 1: hráč vyhraje poctivě, Liška prohraje a chce odvetu
   cil: { delka: 8.6, kroky: [
     { t: 0, text: 'story.c1', mo: 'ukazuje-na-divaka' },
@@ -70,7 +80,14 @@ export const SCENY = {
     { t: 4.0, text: 'story.c3r', mo: 'krci-ramena' },
     { t: 6.2, text: 'story.c4r', mo: 'ukazuje-na-divaka' },
   ] },
-  // úplný konec příběhu (po kapitole 2): Liška se omluví a skamarádí
+  // konec kapitoly 2 (Amazonie): Liška zase prohraje a slibuje velké finále
+  cil2: { delka: 8.6, kroky: [
+    { t: 0, text: 'story.c1', mo: 'ukazuje-na-divaka' },
+    { t: 1.8, text: 'story.c2b', mo: 'oslava-konfety', akce: 'oslava' },
+    { t: 4.0, text: 'story.c3r2', mo: 'krci-ramena' },
+    { t: 6.2, text: 'story.c4r2', mo: 'ukazuje-na-divaka' },
+  ] },
+  // úplný konec příběhu (po kapitole 3): Liška se omluví a skamarádí
   finale: { delka: 10, kroky: [
     { t: 0, text: 'story.c1', mo: 'ukazuje-na-divaka' },
     { t: 1.8, text: 'story.c2', mo: 'oslava-konfety', akce: 'oslava' },
@@ -105,26 +122,27 @@ function naCeste(a, b, e, pres) {
  * posun = index právě dohrané zastávky — hráč na ni přeskáče z předchozí (animace), jinak null.
  * karty = indexy zastávek, jejichž pohlednici už hráč připnul; naZastavku(i) = klik na dohranou nebo další zastávku.
  */
-export function kresliMapu(svg, { hotovo, kdo, posun = null, kamaradi = false, karty = [], naZastavku }) {
+export function kresliMapu(svg, { hotovo, viditelne = KAPITOLY[0].do, kdo, posun = null, kamaradi = false, karty = [], naZastavku }) {
   svg.innerHTML = '';
   svg.setAttribute('viewBox', '0 0 1000 560');
   // namalovaná mapa světa (moře, kontinenty, les v Kanadě, poušť, Alpy, sopka na Havaji, Měsíc)
   el(svg, `<defs><clipPath id="mOkraj"><rect width="1000" height="560" rx="28"/></clipPath></defs>`);
   el(svg, `<image href="mapa/svet.webp" width="1000" height="560" preserveAspectRatio="xMidYMid slice" clip-path="url(#mOkraj)"/>`);
 
-  // kapitola 2: jen zamčené tečky bez trasy (trasa by se křížila s kapitolou 1 a mátla)
-  for (const z of KAPITOLA2) {
-    el(svg, `<g opacity=".7"><circle cx="${z.x}" cy="${z.y}" r="15" fill="#5d6a86" stroke="#fff" stroke-width="3"/><text x="${z.x}" y="${z.y + 5}" font-size="13" text-anchor="middle">🔒</text></g>`);
-  }
-  el(svg, `<text class="mapaKapitola" x="300" y="540" text-anchor="middle" opacity=".9">${t('story.ch2')} 🔒</text>`);
+  // zamčené kapitoly: jen tečky se zámkem bez trasy (trasa by se křížila s odemčenou a mátla)
+  const zamek = z => el(svg, `<g opacity=".7"><circle cx="${z.x}" cy="${z.y}" r="15" fill="#5d6a86" stroke="#fff" stroke-width="3"/><text x="${z.x}" y="${z.y + 5}" font-size="13" text-anchor="middle">🔒</text></g>`);
+  if (viditelne < ZASTAVKY.length) ZASTAVKY.slice(viditelne).forEach(zamek);
+  KAPITOLA3.forEach(zamek);
+  const ch2 = viditelne > KAPITOLY[0].do;
 
-  // kapitola 1: trasa (dohraná část zlatě)
-  for (let i = 0; i < ZASTAVKY.length; i++) {
+  // trasa odemčených kapitol (dohraná část zlatě)
+  for (let i = 0; i < viditelne; i++) {
     const a = pozice(i - 1), b = ZASTAVKY[i], hot = i < hotovo;
-    el(svg, `<path d="${usek(a, b)}" fill="none" stroke="${hot ? '#ffd23f' : '#ffffff'}" stroke-width="${hot ? 9 : 6}" stroke-dasharray="${hot ? '1 0' : '2 13'}" stroke-linecap="round"/>`);
+    const stara = ch2 && i < KAPITOLY[1].od;   // trasa dohrané kapitoly 1 jen slabě, ať se nekříží s novou
+    el(svg, `<path d="${usek(a, b)}" fill="none" stroke="${hot ? '#ffd23f' : '#ffffff'}" stroke-width="${hot ? (stara ? 5 : 9) : 6}" stroke-dasharray="${hot ? '1 0' : '2 13'}" stroke-linecap="round" opacity="${stara ? 0.35 : 1}"/>`);
   }
   el(svg, `<text x="${START.x + 4}" y="${START.y - 16}" font-size="30" text-anchor="middle">🚩</text>`);
-  el(svg, `<text class="mapaKapitola" x="690" y="540" text-anchor="middle">${t('story.ch1')}</text>`);
+  el(svg, `<text class="mapaKapitola" x="330" y="540" text-anchor="middle">${t(ch2 ? 'story.ch2' : 'story.ch1')}</text>`);
   // připnuté pohlednice (pod zastávkami, ať nezakrývají klikací body)
   for (const i of karty) {
     const z = ZASTAVKY[i]; if (!z) continue;
@@ -134,13 +152,18 @@ export function kresliMapu(svg, { hotovo, kdo, posun = null, kamaradi = false, k
       <image href="mapa/karta-${z.karta}.webp" x="4" y="4" width="66" height="44" preserveAspectRatio="xMidYMid slice"/>
       <circle cx="37" cy="3" r="5" fill="#e23b3b" stroke="#fff" stroke-width="1.5"/></g>`);
   }
-  ZASTAVKY.forEach((z, i) => {
+  // samolepka zvířete u dohrané zastávky (9. 12.): mapa se postupně zaplní zvířaty z celého světa
+  for (let i = 0; i < Math.min(hotovo, viditelne); i++) {
+    const z = ZASTAVKY[i], [sx, sy] = z.sl || [18, -64];
+    el(svg, `<image class="mapaSamolepka" href="mapa/zvire-${ZVIRATA_ZASTAVEK[i]}.webp" x="${z.x + sx}" y="${z.y + sy}" width="54" height="54"/>`);
+  }
+  ZASTAVKY.slice(0, viditelne).forEach((z, i) => {
     const stav = i < hotovo ? 'hotovo' : i === hotovo ? 'dalsi' : 'zamceno';
+    const c = i - (i >= KAPITOLY[1].od ? KAPITOLY[1].od : 0) + 1;   // číslo zastávky v kapitole
     const g = el(svg, `<g class="mapaBod ${stav}" data-i="${i}">
       <circle cx="${z.x}" cy="${z.y}" r="${stav === 'dalsi' ? 30 : 26}" fill="${stav === 'hotovo' ? '#ffd23f' : stav === 'dalsi' ? '#ffffff' : '#c9d3ea'}" stroke="${stav === 'zamceno' ? '#fff' : '#c4501a'}" stroke-width="4"/>
       <text x="${z.x}" y="${z.y + 10}" font-size="28" text-anchor="middle" opacity="${stav === 'zamceno' ? 0.55 : 1}">${z.ikona}</text>
-      <text class="mapaPopis" x="${z.x}" y="${z.y + 50}" text-anchor="middle">${i + 1}. ${tn(LEVELY[z.level].jmeno)}</text>
-      ${stav === 'hotovo' ? `<text x="${z.x + 22}" y="${z.y - 18}" font-size="20" text-anchor="middle">⭐</text>` : ''}</g>`);
+      <text class="mapaPopis" x="${z.x}" y="${z.y + 50}" text-anchor="middle">${c}. ${tn(LEVELY[z.level].jmeno)}</text></g>`);
     if (stav !== 'zamceno') { g.style.cursor = 'pointer'; g.addEventListener('click', () => naZastavku?.(i)); }
   });
 
@@ -148,7 +171,7 @@ export function kresliMapu(svg, { hotovo, kdo, posun = null, kamaradi = false, k
   const hrac = el(svg, `<g class="figurka"><circle r="21" fill="#ff4d8d" stroke="#fff" stroke-width="4"/><text y="9" font-size="24" text-anchor="middle">${kdo || '🧒'}</text></g>`);
   const liska = el(svg, `<g class="figurka"><circle r="19" fill="#ff8a1f" stroke="#fff" stroke-width="4"/><text y="8" font-size="22" text-anchor="middle">🦊</text></g>`);
   const misto = (g, p, dx = 0, dy = 0) => g.setAttribute('transform', `translate(${p.x + dx},${p.y + dy})`);
-  const hracNa = i => [pozice(i), -26, -30], liskaNa = i => kamaradi ? [pozice(i), 26, -30] : [pozice(Math.min(i + 1, ZASTAVKY.length - 1)), 24, -32];
+  const hracNa = i => [pozice(i), -26, -30], liskaNa = i => kamaradi ? [pozice(i), 26, -30] : [pozice(Math.min(i + 1, viditelne - 1)), 24, -32];
   const konecne = hotovo - 1;
   if (posun === null) { misto(hrac, ...hracNa(konecne)); misto(liska, ...liskaNa(konecne)); return Promise.resolve(); }
   // animace: hráč přeskáče z předchozí zastávky na právě dohranou, Liška uteče o kus dál
@@ -174,7 +197,8 @@ export function kresliMapu(svg, { hotovo, kdo, posun = null, kamaradi = false, k
 // Učí mapu světa bez čtení: na pohlednici je poušť / sníh / sopka a dítě hledá stejnou krajinu na namalované mapě.
 // Na mapě zůstane jen malba a tři otazníky: správné místo a dvě místa s úplně jinou krajinou (aby šlo uhodnout podle obrázku).
 const MISTA = { gronsko: { x: 380, y: 66 }, amazonie: { x: 312, y: 352 }, australie: { x: 858, y: 446 }, sahara: { x: 475, y: 290 }, kanada: { x: 215, y: 150 } };
-const NAVNADY = { kanada: ['sahara', 'australie'], alpy: ['amazonie', 'australie'], sahara: ['gronsko', 'amazonie'], havaj: ['gronsko', 'sahara'], mesic: ['amazonie', 'australie'] };
+const NAVNADY = { kanada: ['sahara', 'australie'], alpy: ['amazonie', 'australie'], sahara: ['gronsko', 'amazonie'], havaj: ['gronsko', 'sahara'], mesic: ['amazonie', 'australie'],
+  australie: ['gronsko', 'amazonie'], cina: ['sahara', 'gronsko'], indie: ['gronsko', 'kanada'], egypt: ['gronsko', 'amazonie'], amazonie: ['sahara', 'gronsko'] };
 /** Nakreslí hledání pro zastávku i. spravne(chyb) = našlo (chyb = kolikrát se spletlo), chyba() = ťuklo vedle. */
 export function hledejNaMape(svg, i, { spravne, chyba }) {
   const z = ZASTAVKY[i];

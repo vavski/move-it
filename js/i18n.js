@@ -113,6 +113,7 @@ for (const j in PRIBEH_SLOVNIK) Object.assign(SLOVNIK[j], PRIBEH_SLOVNIK[j]);   
 // Jména levelů, světů a postaviček (v kódu jsou česky) → angličtina.
 const JMENA_EN = {
   'Kanada': 'Canada', 'Sahara': 'Sahara', 'Alpy': 'Alps', 'Havaj': 'Hawaii', 'Měsíc': 'Moon',
+  'Austrálie': 'Australia', 'Čína': 'China', 'Indie': 'India', 'Egypt': 'Egypt', 'Amazonie': 'Amazon',
   'Nekonečný běh': 'Endless Run',
   'Les': 'Woods', 'Noc': 'Night', 'Písečná bouře': 'Sandstorm', 'Ledovec': 'Glacier', 'Finále': 'Finale',
   'Údolí': 'Valley', 'Jezera': 'Lakes', 'Kaňon': 'Canyon', 'Jeskyně': 'Cave', 'Překážky': 'Obstacles', 'Sloupy': 'Pillars',

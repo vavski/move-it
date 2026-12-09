@@ -237,6 +237,7 @@
   .mapaBod.dalsi circle { animation:mapaPuls 1.1s ease-in-out infinite; transform-box:fill-box; transform-origin:center; }
   @keyframes mapaPuls { 0%,100% { transform:scale(1); } 50% { transform:scale(1.14); } }
   .mapaBod:hover circle { stroke:#ffd23f; }
+  .mapaSamolepka { pointer-events:none; filter:drop-shadow(0 3px 3px rgba(0,0,0,.35)); }
   /* Najdi na mapě (8. 12.): malá pohlednice nahoře, na mapě tři otazníky */
   #hledani { display:flex; align-items:center; gap:14px; background:#fffdf6; border-radius:16px; padding:8px 18px 8px 8px; margin-top:6px; box-shadow:0 10px 30px rgba(0,0,0,.35); animation:kartaPrilet .5s cubic-bezier(.3,1.5,.5,1); max-width:min(640px,94vw); }
   #hledani.skryt { display:none; }
@@ -380,9 +381,9 @@ window.addEventListener('beforeinstallprompt', function (e) {
 <div id="hacek" class="skryt"><div class="panel">
   <div id="hacekObsah">
     <img src="mo/krci-ramena.webp" alt="Mo">
-    <h3 data-i18n="story.hookTitle">The Fox wants a rematch!</h3>
-    <p data-i18n="story.hookBody">The great race home: woods, night, sandstorm and a glacier.</p>
-    <div class="tlacitka"><button class="tl tl-zlute" id="btnOdemknout" data-i18n="story.unlock">🔓 Unlock the next chapter</button><button class="tl tl-svetle" id="btnHacekZavri" data-i18n="story.close">Back to the map</button></div>
+    <h3 id="hacekTitul">The Fox wants a rematch!</h3>
+    <p id="hacekText"></p>
+    <div class="tlacitka"><button class="tl tl-zlute" id="btnOdemknout">🔓 Unlock the next chapter</button><button class="tl tl-svetle" id="btnHacekZavri" data-i18n="story.close">Back to the map</button></div>
   </div>
   <div id="hacekBrana" class="skryt">
     <h3 data-i18n="story.gateTitle">For grown-ups</h3>
