@@ -237,6 +237,19 @@
   .mapaBod.dalsi circle { animation:mapaPuls 1.1s ease-in-out infinite; transform-box:fill-box; transform-origin:center; }
   @keyframes mapaPuls { 0%,100% { transform:scale(1); } 50% { transform:scale(1.14); } }
   .mapaBod:hover circle { stroke:#ffd23f; }
+  /* Najdi na mapě (8. 12.): malá pohlednice nahoře, na mapě tři otazníky */
+  #hledani { display:flex; align-items:center; gap:14px; background:#fffdf6; border-radius:16px; padding:8px 18px 8px 8px; margin-top:6px; box-shadow:0 10px 30px rgba(0,0,0,.35); animation:kartaPrilet .5s cubic-bezier(.3,1.5,.5,1); max-width:min(640px,94vw); }
+  #hledani.skryt { display:none; }
+  #hledImg { width:120px; aspect-ratio:3/2; object-fit:cover; border-radius:10px; transform:rotate(-3deg); flex:none; }
+  #hledText { margin:0; color:#1b1430; font-size:clamp(18px,3.4vw,26px); font-weight:800; line-height:1.15; }
+  #hledani.nasel { background:#3fbf5f; } #hledani.nasel #hledText { color:#fff; }
+  #mapa.hleda .mapaDole { visibility:hidden; }
+  .mapaHledej circle { animation:mapaPuls 1.1s ease-in-out infinite; transform-box:fill-box; transform-origin:center; }
+  .mapaHledej.vedle { opacity:.45; } .mapaHledej.vedle circle, .mapaHledej.trefa circle { animation:none; }
+  .mapaHledej.trefa circle { animation:mapaTrefa .5s ease-out; }
+  @keyframes mapaTrefa { 0% { transform:scale(1); } 50% { transform:scale(1.45); } 100% { transform:scale(1.15); } }
+  @media (max-width:700px) and (orientation:portrait) { #hledImg { width:88px; } }
+  @media (max-height:520px) and (orientation:landscape) { #hledImg { width:72px; } #hledani { padding:4px 12px 4px 4px; margin-top:2px; } }
   .mapaDole { display:flex; gap:10px; align-items:center; justify-content:center; flex-wrap:wrap; margin:10px 0 4px; }
   #mapaHrat { font-size:28px; padding:12px 34px; }
   #mapaHrat.tep { animation:tep 1s ease-in-out infinite; }
@@ -266,7 +279,8 @@
   #pohlednice .pohlPopis span { color:#6b6488; font-weight:700; }
   .pohlNovy { color:#ffd23f; font-size:clamp(20px,4vw,28px); font-weight:800; letter-spacing:.06em; text-shadow:0 3px 0 #123a6b; margin:0; }
   @keyframes kartaPrilet { 0% { transform:translateY(40vh) rotate(14deg) scale(.6); opacity:0; } 100% { transform:rotate(-2deg); opacity:1; } }
-  @media (max-height:520px) and (orientation:landscape) { #pohlednice .karta { width:min(380px,60vw); } }
+  /* telefon naležato: karta se řídí výškou obrazovky, ať se pod ni vejde tlačítko (8. 12.: tlačítko bylo pod okrajem) */
+  @media (max-height:520px) and (orientation:landscape) { #pohlednice { gap:8px; padding:8px; } #pohlednice .karta { width:min(380px,60vw,calc((100vh - 120px) * 1.2)); padding:8px 8px 10px; } #pohlednice .pohlPopis { margin-top:6px; font-size:18px; } .pohlNovy { font-size:18px; } #pohlednice .razitko { width:44px; height:44px; font-size:24px; top:14px; right:14px; } }
   @media (max-height:520px) and (orientation:landscape) { #mapaSvg { max-height:70vh; } #mapaHrat { font-size:20px; padding:8px 22px; } #scenaMo { height:30vh; } #scenaBublina { margin-bottom:40px; } }
   @media (max-width:700px) and (orientation:portrait) { #mapaSvg { max-height:none; } #mapa .horni h2 { font-size:24px; padding-right:70px; } #mapaHrat { font-size:22px; padding:10px 24px; } .mapaDole .tl-svetle { font-size:15px; padding:7px 12px; } }
 </style>
@@ -339,6 +353,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 <!-- PŘÍBĚH BĚHU: MAPA SVĚTA -->
 <section class="obrazovka skryt" id="mapa">
   <div class="horni"><button class="zpet" id="mapaZpet" data-i18n="back">◀ Back</button><h2 data-i18n="story.title">RACE AROUND THE WORLD</h2></div>
+  <div id="hledani" class="skryt"><img id="hledImg" alt=""><p id="hledText"></p></div>
   <div class="mapaObal"><svg id="mapaSvg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Map"></svg></div>
   <div class="mapaDole">
     <button class="tl tl-zlute" id="mapaHrat">▶ PLAY</button>
@@ -358,7 +373,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
   <p class="pohlNovy" data-i18n="story.newCard">NEW POSTCARD!</p>
   <div class="karta"><img id="pohlImg" alt=""><span class="razitko" id="pohlIkona"></span>
     <div class="pohlPopis"><b id="pohlMisto"></b> · <span id="pohlKontinent"></span></div></div>
-  <button class="tl tl-zlute" id="btnPohlednice" data-i18n="story.pin">📌 Pin it to the map</button>
+  <button class="tl tl-zlute" id="btnPohlednice" data-i18n="story.find">🗺️ Find it on the map</button>
 </div>
 
 <!-- PŘÍBĚH BĚHU: HÁČEK NA DALŠÍ KAPITOLU + RODIČOVSKÁ BRÁNA (zatím jen měří zájem, nic neprodává) -->

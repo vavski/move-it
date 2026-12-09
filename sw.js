@@ -2,8 +2,8 @@
 // Network-first for index.html so a new deploy is picked up quickly.
 // Precache local HTML/JS/icons; cache-on-fetch for CDN/fonts/MediaPipe
 // so a stale model cannot be baked in at install time.
-const SHELL = 'move-it-shell-v4';
-const RUNTIME = 'move-it-runtime-v4';
+const SHELL = 'move-it-shell-v5';
+const RUNTIME = 'move-it-runtime-v5';
 
 const SHELL_URLS = [
   './',

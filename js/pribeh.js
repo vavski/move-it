@@ -14,14 +14,15 @@ import { LEVELY } from './beh.js';
 // pres = úsek vede přes okraj mapy (zeměkoule je kulatá): odejde vpravo a přijde zleva.
 // Podklad je namalovaná mapa mapa/svet.webp (bez textu, ať funguje ve všech jazycích); souřadnice sedí na ni.
 // ohyb = jak moc se trasa k zastávce prohne (záporně nahoru); karta = pohlednice v mapa/karta-*.webp;
-// kp = kam se na mapě připne malá pohlednice (posun levého horního rohu od zastávky).
+// kp = kam se na mapě připne malá pohlednice (posun levého horního rohu od zastávky); hled = střed kroužku
+// při hledání na mapě, když namalované místo není přesně pod zastávkou.
 export const START = { x: 300, y: 186 };
 export const ZASTAVKY = [
   { level: 0, x: 215, y: 150, ikona: '🌲', ohyb: -30, karta: 'kanada', kontinent: 'story.amNorth', kp: [-112, -78] },
   { level: 1, x: 521, y: 206, ikona: '🏔️', ohyb: -60, karta: 'alpy', lumparna: 'koule', kontinent: 'story.europe', kp: [6, -96] },
   { level: 2, x: 475, y: 290, ikona: '🐪', ohyb: 10, karta: 'sahara', lumparna: 'pisek', kontinent: 'story.africa', kp: [-118, -4] },
   { level: 3, x: 62, y: 262, ikona: '🌋', ohyb: -50, pres: 250, karta: 'havaj', lumparna: 'lava', kontinent: 'story.pacific', kp: [-40, 64] },
-  { level: 4, x: 900, y: 104, ikona: '🌙', ohyb: -260, karta: 'mesic', lumparna: 'raketa', kontinent: 'story.space', kp: [-128, -86] },
+  { level: 4, x: 900, y: 104, ikona: '🌙', ohyb: -260, karta: 'mesic', lumparna: 'raketa', kontinent: 'story.space', kp: [-128, -86], hled: [936, 52] },
 ];
 // kapitola 2 — na mapě zamčená; zatím prázdné kontinenty (Jižní Amerika, Asie, Austrálie, Grónsko)
 export const KAPITOLA2 = [
@@ -167,6 +168,44 @@ export function kresliMapu(svg, { hotovo, kdo, posun = null, kamaradi = false, k
     };
     requestAnimationFrame(krok);
   });
+}
+
+// ---- Najdi na mapě (8. 12.): dítě samo najde, kam pohlednice patří ----
+// Učí mapu světa bez čtení: na pohlednici je poušť / sníh / sopka a dítě hledá stejnou krajinu na namalované mapě.
+// Na mapě zůstane jen malba a tři otazníky: správné místo a dvě místa s úplně jinou krajinou (aby šlo uhodnout podle obrázku).
+const MISTA = { gronsko: { x: 380, y: 66 }, amazonie: { x: 312, y: 352 }, australie: { x: 858, y: 446 }, sahara: { x: 475, y: 290 }, kanada: { x: 215, y: 150 } };
+const NAVNADY = { kanada: ['sahara', 'australie'], alpy: ['amazonie', 'australie'], sahara: ['gronsko', 'amazonie'], havaj: ['gronsko', 'sahara'], mesic: ['amazonie', 'australie'] };
+/** Nakreslí hledání pro zastávku i. spravne(chyb) = našlo (chyb = kolikrát se spletlo), chyba() = ťuklo vedle. */
+export function hledejNaMape(svg, i, { spravne, chyba }) {
+  const z = ZASTAVKY[i];
+  svg.innerHTML = '';
+  svg.setAttribute('viewBox', '0 0 1000 560');
+  el(svg, `<defs><clipPath id="mOkraj"><rect width="1000" height="560" rx="28"/></clipPath></defs>`);
+  el(svg, `<image href="mapa/svet.webp" width="1000" height="560" preserveAspectRatio="xMidYMid slice" clip-path="url(#mOkraj)"/>`);
+  const [hx, hy] = z.hled || [z.x, z.y];   // Měsíc je namalovaný kousek vedle zastávky
+  const cile = [{ x: hx, y: hy, ok: true }, ...(NAVNADY[z.karta] || []).map(k => ({ ...MISTA[k], ok: false }))].sort(() => Math.random() - 0.5);
+  let chyb = 0, hotovo = false;
+  for (const c of cile) {
+    // průhledný kroužek, ať je krajina pod ním vidět (podle ní se hádá), otazník jen malý v rohu
+    // + neviditelný větší kruh: na telefonu je mapa malá a dětský prst netrefí jen ten kroužek
+    const g = el(svg, `<g class="mapaHledej" style="cursor:pointer"><circle cx="${c.x}" cy="${c.y}" r="44" fill="rgba(255,255,255,.14)" stroke="#fff" stroke-width="6" stroke-dasharray="14 8"/>
+      <circle class="znacka" cx="${c.x + 34}" cy="${c.y - 34}" r="17" fill="#c4501a" stroke="#fff" stroke-width="3"/>
+      <text x="${c.x + 34}" y="${c.y - 26}" font-size="22" font-weight="800" text-anchor="middle" fill="#fff">?</text>
+      <circle class="dotyk" cx="${c.x}" cy="${c.y}" r="78" fill="transparent"/></g>`);
+    g.addEventListener('click', () => {
+      if (hotovo || g.classList.contains('vedle')) return;
+      const kruh = g.querySelector('circle'), znacka = g.querySelector('.znacka'), znak = g.querySelector('text');
+      if (c.ok) {
+        hotovo = true; g.classList.add('trefa'); kruh.setAttribute('stroke', '#3fbf5f'); kruh.setAttribute('stroke-dasharray', '1 0'); kruh.setAttribute('fill', 'rgba(63,191,95,.18)');
+        znacka.setAttribute('fill', '#3fbf5f'); znak.textContent = '✓';
+        for (const jiny of svg.querySelectorAll('.mapaHledej:not(.trefa)')) jiny.style.opacity = '.2';   // ať vynikne správné místo
+        spravne(chyb);
+      } else {
+        chyb++; g.classList.add('vedle'); kruh.setAttribute('stroke', '#ff6b6b'); znacka.setAttribute('fill', '#ff6b6b'); znak.textContent = '✗';
+        chyba();
+      }
+    });
+  }
 }
 
 // rodičovská brána: jednoduchý příklad, který malé dítě nespočítá (a + b, obě čísla 6–9)

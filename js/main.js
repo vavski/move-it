@@ -5,7 +5,7 @@ import { vytvorBeh, LEVELY as LV_BEH, NEKONECNY, KROKU_NA_METR } from './beh.js'
 import { vytvorLet, LEVELY as LV_LET, VOLNY, LEVELY_KOSTE, VOLNY_KOSTE } from './let.js';
 import { kresliPanacka, KROKY, UCINEK, KLAVESA } from './navod.js';
 import { stats, udalost } from './stats.js';
-import { ZASTAVKY, SCENY, kresliMapu, novaOtazka } from './pribeh.js';
+import { ZASTAVKY, SCENY, kresliMapu, hledejNaMape, novaOtazka } from './pribeh.js';
 import { nahravani } from './nahravani.js';
 import { t, tn, jazyk, nastavJazyk, poZmene } from './i18n.js';
 import './pwa.js';
@@ -41,7 +41,7 @@ const casyLevelu = (rz, i) => (ulozene.casy[rz] ||= [])[i] ||= [];
 // ================= OBRAZOVKY =================
 function ukaz(id) {
   for (const s of ['domu', 'mapa', 'scena', 'levely', 'cekam', 'vysledek']) $(s).classList.toggle('skryt', s !== id);
-  if (id !== 'mapa') { $('hacek').classList.add('skryt'); $('pohlednice').classList.add('skryt'); }
+  if (id !== 'mapa') { $('hacek').classList.add('skryt'); $('pohlednice').classList.add('skryt'); $('hledani').classList.add('skryt'); $('mapa').classList.remove('hleda'); }
   const veHre = id === null;
   $('hud').classList.toggle('skryt', !veHre);
   $('konecHry').classList.toggle('skryt', !veHre);
@@ -225,6 +225,8 @@ function naMapu(posun = null, { karta = posun, potom = null } = {}) {
   b.classList.remove('tep');
   // kdo dohrál levely dřív, než byly pohlednice, dostane je připnuté rovnou (bez vyskakování)
   p.karty ||= ZASTAVKY.map((_, i) => i).filter(i => i < n && i !== karta);
+  // pohlednice, která se nepřipnula (zavřel se prohlížeč, odešlo se z hledání), se při dalším otevření mapy nabídne znovu
+  if (karta === null) { const chybi = ZASTAVKY.findIndex((_, i) => i < n && !p.karty.includes(i)); if (chybi >= 0) karta = chybi; }
   const anim = kresliMapu($('mapaSvg'), { hotovo: n, kdo: ulozene.kdo, posun, kamaradi: p.cil, karty: p.karty, naZastavku: i => { SFX.klik(); spustZastavku(i); } });
   if (n < ZASTAVKY.length) { b.textContent = t('story.play'); b.onclick = () => { SFX.klik(); spustZastavku(n); }; }
   else if (!p.cil) { b.textContent = t('story.finish'); b.onclick = () => { SFX.klik(); spustScenu('cil'); }; }
@@ -246,11 +248,29 @@ function ukazPohlednici(i, potom) {
   o.classList.remove('skryt');
   SFX.hvezda?.();
   pribehUdalost('pohlednice-' + (i + 1));
-  $('btnPohlednice').onclick = () => {
-    SFX.klik(); o.classList.add('skryt');
-    const p = pribeh(); if (!p.karty.includes(i)) p.karty.push(i); uloz();
-    naMapu(null, { karta: null }); potom?.();
-  };
+  $('btnPohlednice').onclick = () => { SFX.klik(); o.classList.add('skryt'); najdiNaMape(i, potom); };
+}
+// dítě samo najde na mapě, kam pohlednice patří (8. 12., vzdělávací část: poznává mapu světa)
+function najdiNaMape(i, potom) {
+  const z = ZASTAVKY[i];
+  $('hledImg').src = 'mapa/karta-' + z.karta + '.webp';
+  $('hledText').textContent = t('story.where');
+  $('hledani').classList.remove('skryt', 'nasel'); $('mapa').classList.add('hleda');
+  hledejNaMape($('mapaSvg'), i, {
+    chyba: () => { SFX.tik(); },
+    spravne: chyb => {
+      SFX.kruh(); setTimeout(() => SFX.hvezda(), 250);
+      $('hledText').textContent = '✓ ' + tn(LV_BEH[z.level].jmeno) + ' · ' + t(z.kontinent);
+      $('hledani').classList.add('nasel');
+      pribehUdalost('najdi-' + (i + 1) + (chyb ? '-napodruhe' : '-hned'));
+      const p = pribeh(); if (!p.karty.includes(i)) p.karty.push(i); uloz();
+      setTimeout(() => {
+        $('hledani').classList.add('skryt'); $('mapa').classList.remove('hleda');
+        if (stav !== 'mapa') return;
+        naMapu(null, { karta: null }); potom?.();
+      }, 1800);
+    },
+  });
 }
 function spustZastavku(i) {
   if (i === 0 && !pribeh().start) { spustScenu('start'); return; }
