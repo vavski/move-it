@@ -31,6 +31,7 @@ const ZB = { hustota: 1, gravitace: 31, jezdi: 0, dvojita: 0, tma: 0, navod: [],
 const T_STREDNI = ['blok1', 'blok1', 'blok2', 'nizkyVse', 'nizkyVse', 'vysokyVse', 'vysokyVse', 'nizky1', 'vysoky1', 'mince', 'mince'];
 // Brána se zvířaty (9. 12.): v půlce levelu tři cedule nad drahami, dítě vběhne pod zvíře, které na tom místě žije.
 // navnady = zvířata, která tam opravdu nežijí (pozor: velbloud žije i v Číně, krokodýl i v Indii, kozorožec i v Egyptě…).
+const BRANA_ZVIRAT = false;   // vypnuto rozhodnutím Vasiliho 9. 12. — vzdělávání jinak
 const KVIZ = {
   Kanada: ['los', ['velbloud', 'klokan', 'panda', 'tukan', 'slon']],
   Alpy: ['kozorozec', ['velbloud', 'klokan', 'tukan', 'krokodyl', 'slon']],
@@ -916,7 +917,8 @@ export function vytvorBeh(ctx) {
       jiskry.skryj();
       Object.assign(hrac, { draha: 1, x: 0, y: 0, vy: 0, drep: false, drepKlavesa: 0, nesmrtelny: 0, srdce: 3 });
       rychlost = 0; vzdalenost = 0; mince = 0; casHry = 0; otres = 0; branaPostavena = false; konecHlasen = false;
-      const kv = !lv.nekonecny && KVIZ[lv.jmeno];
+      // Brána se zvířaty vypnutá (9. 12.): bez hlasu dítě neví, na co se hra ptá. Zapnout = BRANA_ZVIRAT na true.
+      const kv = BRANA_ZVIRAT && !lv.nekonecny && KVIZ[lv.jmeno];
       kviz = kv ? { z: Math.round(lv.cil * 0.5), zvire: kv[0], volby: [kv[0], ...michej([...kv[1]]).slice(0, 2)], postaveno: false } : null;
       if (kviz) { michej(kviz.volby); kviz.volby.forEach(texZvirete); }
       api.nastavPostavu(idPostavy);
